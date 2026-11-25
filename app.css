@@ -1,0 +1,2391 @@
+/* ==================================================================
+   APP design: WhatsApp Web as a phone-style single pane stack.
+
+   Below the breakpoint (body.tk-narrow):
+   - no chat open : chat list full width, bottom tab bar, More opens a sheet
+   - chat open    : profile picture rail on the left + the conversation
+   - status, communities, calls, settings open full screen
+   Above the breakpoint the native layout stays, with the chosen skin.
+
+   Body classes (set by compact.js)
+   tk-app          this design is active
+   tk-narrow       single pane stack is active
+   tk-chat         a conversation is on screen
+   tk-drawer       a native drawer (status, settings...) is open
+   tk-drawer-mid   that drawer's detail pane has content
+   tk-right        contact info / message search is open
+   tk-menu         our drawer menu is open
+   ================================================================== */
+
+body.tk.tk-app {
+  --tk-rail-w: 72px;
+  --tk-bar-h: 66px;
+  --tk-ease: cubic-bezier(.2, .9, .1, 1);
+  --tk-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* ==================================================================
+   LAYOUT (all skins)
+   ================================================================== */
+
+body.tk.tk-app [data-tk-root] {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+body.tk.tk-app [data-tk-root] > div { min-width: 0 !important; }
+
+body.tk.tk-app :is([data-testid="drawer-left"], [data-testid="drawer-middle"]):not(:has([data-testid$="-drawer"])) {
+  border-left-width: 0 !important;
+}
+
+/* ---------- narrow: single pane stack -------------------------------- */
+
+body.tk.tk-app.tk-narrow [data-tk-col="nav"] { display: none !important; }
+
+/* list screen */
+body.tk.tk-app.tk-narrow [data-tk-col="list"] {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  border-right: 0;
+}
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="chat"] { display: none !important; }
+
+/* the last rows scroll clear of the tab bar and the FAB */
+body.tk.tk-app.tk-narrow #pane-side > div { padding-bottom: calc(var(--tk-bar-h) + 30px) !important; }
+/* full screen drawers (status, calls, settings) run under the floating
+   tab bar; their content stops above it */
+body.tk.tk-app.tk-narrow.tk-drawer:not(.tk-chat):not(.tk-drawer-mid):not(.tk-right) [data-tk-col="drawers"] [data-testid="drawer-left"] {
+  padding-bottom: var(--tk-bar-h) !important;
+  box-sizing: border-box !important;
+}
+
+/* new chat sits in the list header next to the menu: an accent tinted
+   round chip so it reads as the primary action of the screen */
+body.tk.tk-app [data-tk-col="list"] > header [data-tk-newchat] {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--tk-nc, #25d366) !important;
+  background: color-mix(in srgb, var(--tk-nc, #25d366) 16%, transparent) !important;
+  transition: background .15s ease, transform .25s var(--tk-spring) !important;
+}
+body.tk.tk-app [data-tk-col="list"] > header [data-tk-newchat]:hover {
+  background: color-mix(in srgb, var(--tk-nc, #25d366) 26%, transparent) !important;
+  transform: rotate(-8deg) scale(1.06);
+}
+body.tk.tk-app [data-tk-col="list"] > header [data-tk-newchat]:active { transform: scale(.92); }
+/* left of the menu (WhatsApp renders it after) */
+body.tk.tk-app [data-tk-col="list"] > header [data-tk-ncbox] { order: -1 !important; }
+body.tk.tk-app [data-tk-col="list"] > header [data-tk-newchat] * { color: inherit !important; background: transparent !important; }
+
+/* ---- chat screen: profile picture rail + conversation ---- */
+
+body.tk.tk-app.tk-narrow.tk-chat [data-tk-col="list"] {
+  flex: 0 0 var(--tk-rail-w) !important;
+  width: var(--tk-rail-w) !important;
+  min-width: var(--tk-rail-w) !important;
+  /* room for the home button, plus the favorites strip when there is one */
+  padding-top: calc(60px + var(--tk-favs-h, 0px)) !important;
+  box-sizing: border-box !important;
+}
+body.tk.tk-app.tk-narrow.tk-chat [data-tk-col="chat"] {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  max-width: none !important;
+  animation: tk-push .26s var(--tk-ease);
+}
+@keyframes tk-push {
+  from { transform: translateX(24px); opacity: .5; }
+  to   { transform: none; opacity: 1; }
+}
+
+body.tk.tk-app.tk-narrow.tk-chat [data-tk-railhide],
+body.tk.tk-app.tk-narrow.tk-chat [data-tk-col="list"] > header,
+body.tk.tk-app.tk-narrow.tk-chat #side > div:has([data-testid="chat-list-search-container"]),
+body.tk.tk-app.tk-narrow.tk-chat #side [role="tablist"],
+body.tk.tk-app.tk-narrow.tk-chat [data-testid="chat-butterbar"],
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"] > [role="gridcell"] > div > div > div:nth-child(2) {
+  display: none !important;
+}
+body.tk.tk-app.tk-narrow.tk-chat #pane-side {
+  zoom: .9;
+  overflow-x: hidden !important;
+  scrollbar-width: none;
+}
+body.tk.tk-app.tk-narrow.tk-chat #pane-side::-webkit-scrollbar { display: none; }
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"] > [role="gridcell"] > div,
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"] > [role="gridcell"] > div > div {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  justify-content: center !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"] > [role="gridcell"] > div > div > div:first-child {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  justify-content: center !important;
+}
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"] > [role="gridcell"] > div > div > div:first-child > div {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* dock: the hovered avatar swells, the open chat gets a ring */
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"] > [role="gridcell"] > div > div > div:first-child > div {
+  transition: transform .22s var(--tk-spring);
+}
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"]:hover > [role="gridcell"] > div > div > div:first-child > div {
+  transform: scale(1.18);
+}
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"] > [role="gridcell"] > [aria-selected="true"] > div > div:first-child > div {
+  transform: scale(1.08);
+}
+/* the ring goes on the square box around the photo (data-tk-av, found
+   by measuring in compact.js): outer boxes are taller than wide (they
+   also hold badges) and made the ring oval */
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"] > [role="gridcell"] > [aria-selected="true"] [data-tk-av] {
+  border-radius: 50% !important;
+  aspect-ratio: 1;
+  box-shadow: 0 0 0 2.5px var(--tk-ring, #25d366), 0 0 0 5px var(--tk-ring-gap, transparent);
+}
+
+/* contact info, message search, starred... slide over the chat */
+body.tk.tk-app.tk-narrow.tk-right [data-testid="drawer-right"] {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  flex: none !important;
+  z-index: 400 !important;
+  background: var(--WDS-surface-elevated-default, #111) !important;
+  animation: tk-push .24s var(--tk-ease);
+}
+
+/* a chat opened from a drawer (Archived, a community) sits on top of it */
+body.tk.tk-app.tk-narrow.tk-dchat [data-tk-col="drawers"] { display: none !important; }
+
+/* native drawers (status, communities, calls, settings) go full screen */
+body.tk.tk-app.tk-narrow.tk-drawer [data-tk-col="drawers"] {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  z-index: 300 !important;
+}
+body.tk.tk-app.tk-narrow [data-tk-col="drawers"] [data-testid="drawer-left"] {
+  margin-left: 0 !important;
+  flex: 1 1 100% !important;
+  max-width: none !important;
+  width: 100% !important;
+}
+body.tk.tk-app.tk-narrow:not(.tk-drawer-mid) [data-tk-col="drawers"] [data-testid="drawer-middle"] { display: none !important; }
+body.tk.tk-app.tk-narrow.tk-drawer-mid [data-tk-col="drawers"] [data-testid="drawer-left"] { display: none !important; }
+body.tk.tk-app.tk-narrow.tk-drawer-mid [data-tk-col="drawers"] [data-testid="drawer-middle"] {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  border-left: 0 !important;
+}
+body.tk.tk-app.tk-narrow [data-testid="drawer-fullscreen"] {
+  left: 0 !important;
+  right: 0 !important;
+  width: auto !important;
+}
+/* message rows: WhatsApp keeps ~60px gutters, too much for a phone width */
+body.tk.tk-app.tk-narrow #main .focusable-list-item {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+
+/* ==================================================================
+   OUR ELEMENTS: tab bar, More sheet, FAB, back arrow
+   ================================================================== */
+
+#tk-burger, #tk-bell, #tk-home, #tk-tabs, #tk-menu, #tk-scrim, #tk-fab, #tk-back { display: none; }
+
+/* ---------- bottom tab bar ----------------------------------------------
+   Phone-app tabs: the icon sits in a pill that fills with the accent when
+   active (the pill grows in from the center), label below, unread badge
+   on the icon. Hidden while a chat or a detail pane is on screen.
+   ---------------------------------------------------------------------- */
+
+body.tk.tk-app.tk-narrow:not(.tk-chat):not(.tk-drawer-mid):not(.tk-right):not(.tk-nolist) #tk-tabs { display: flex; }
+#tk-tabs {
+  --tb-acc: var(--tk-ring, #25d366);
+  --tb-fg: var(--WDS-content-default, #111b21);
+  --tb-mute: var(--WDS-content-deemphasized, #667781);
+  position: fixed;
+  z-index: 940;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--tk-bar-h);
+  padding: 0 6px;
+  box-sizing: border-box;
+  align-items: stretch;
+  background: color-mix(in srgb, var(--WDS-surface-default, #fff) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-top: 1px solid color-mix(in srgb, var(--tb-fg) 9%, transparent);
+}
+#tk-tabs .tk-tl { display: contents; }
+#tk-tabs .tk-tab {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tb-mute);
+  font: 500 11px/1.1 inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#tk-tabs .tk-ti {
+  position: relative;
+  width: 56px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  isolation: isolate;
+}
+#tk-tabs .tk-ti::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--tb-acc) 22%, transparent);
+  transform: scaleX(.3);
+  opacity: 0;
+  transition: transform .3s var(--tk-spring), opacity .18s ease;
+}
+#tk-tabs .tk-tab:hover .tk-ti::before { opacity: .5; transform: scaleX(.85); }
+#tk-tabs .tk-ti > * {
+  position: static !important;
+  transform: none !important;
+  margin: 0 !important;
+  pointer-events: none;
+}
+#tk-tabs .tk-ti svg { width: 22px !important; height: 22px !important; }
+#tk-tabs .tk-tt {
+  max-width: 100%;
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tk-tabs .tk-tab.on { color: var(--tb-fg); font-weight: 700; }
+#tk-tabs .tk-tab.on .tk-ti { color: var(--tb-fg); }
+#tk-tabs .tk-tab.on .tk-ti::before { opacity: 1; transform: none; }
+#tk-tabs .tk-tab:active .tk-ti { transform: scale(.92); }
+#tk-tabs .tk-tb {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--tb-acc);
+  color: #fff;
+  font: 700 10.5px/18px inherit;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--WDS-surface-default, #fff);
+}
+#tk-tabs .tk-tb[hidden] { display: none; }
+
+/* ---------- drawer menu ----------------------------------------------
+   An edge-attached sheet. Header: your own photo blurred as a backdrop,
+   the sharp photo in a ring, name, close chip. Items sit on icon tiles;
+   the active one gets a filled tile and an edge bar. Items cascade in.
+   ---------------------------------------------------------------------- */
+
+body.tk.tk-app.tk-narrow #tk-menu { display: flex; }
+body.tk.tk-app.tk-narrow.tk-menu #tk-scrim { display: block; }
+
+#tk-menu {
+  --mn-acc: var(--tk-ring, #25d366);
+  --mn-bg: var(--WDS-surface-elevated-default, #fff);
+  --mn-fg: var(--WDS-content-default, #111b21);
+  --mn-mute: var(--WDS-content-deemphasized, #667781);
+  --mn-tile: color-mix(in srgb, var(--mn-fg) 7%, transparent);
+  --mn-line: color-mix(in srgb, var(--mn-fg) 9%, transparent);
+}
+
+#tk-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 990;
+  background: rgba(0, 0, 0, .38);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: tk-fade .22s ease;
+}
+@keyframes tk-fade { from { opacity: 0; } to { opacity: 1; } }
+
+#tk-menu {
+  position: fixed;
+  z-index: 1000;
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: auto;
+  max-height: 82vh;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--mn-fg);
+  background: var(--mn-bg);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -24px 70px -24px rgba(0, 0, 0, .55);
+  transform: translateY(104%);
+  transition: transform .34s var(--tk-ease), visibility 0s linear .34s;
+  visibility: hidden;
+}
+body.tk.tk-menu #tk-menu {
+  transform: none;
+  visibility: visible;
+  transition: transform .34s var(--tk-ease);
+}
+
+/* header */
+#tk-menu .tk-mh {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 30px 18px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow: hidden;
+  color: #fff;
+  isolation: isolate;
+}
+#tk-menu .tk-mh-bg {
+  position: absolute;
+  inset: -30%;
+  z-index: -1;
+  background: var(--mn-acc) center / cover no-repeat;
+  filter: blur(22px) saturate(1.4) brightness(.62);
+}
+#tk-menu.tk-noimg .tk-mh-bg {
+  background: radial-gradient(90% 120% at 20% 10%, color-mix(in srgb, var(--mn-acc) 90%, #fff), var(--mn-acc) 45%, #0b141a);
+  filter: none;
+}
+#tk-menu .tk-mh::before {
+  /* grab handle */
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .6);
+}
+#tk-menu .tk-mh::after {
+  /* soft fade from the photo into the sheet */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  z-index: -1;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--mn-bg) 35%, transparent));
+}
+#tk-menu .tk-me {
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  background: rgba(255, 255, 255, .2);
+  box-shadow: 0 0 0 2.5px rgba(255, 255, 255, .9), 0 0 0 5px color-mix(in srgb, var(--mn-acc) 70%, transparent), 0 10px 24px -8px rgba(0, 0, 0, .6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#tk-menu .tk-me img { width: 100%; height: 100%; object-fit: cover; }
+#tk-menu .tk-me svg { width: 60%; height: 60%; }
+#tk-menu .tk-who { min-width: 0; cursor: pointer; text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+#tk-menu .tk-brand { font-size: 18px; font-weight: 750; letter-spacing: -.015em; }
+#tk-menu .tk-sub {
+  font-size: 12px;
+  opacity: .85;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tk-menu .tk-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(0, 0, 0, .24);
+  cursor: pointer;
+  transition: background .15s ease, transform .2s var(--tk-ease);
+}
+#tk-menu .tk-x:hover { background: rgba(0, 0, 0, .4); transform: rotate(90deg); }
+#tk-menu .tk-x svg { width: 15px; height: 15px; }
+
+/* items */
+#tk-menu .tk-mb {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 10px;
+}
+#tk-menu .tk-mn { display: flex; flex-direction: column; gap: 2px; }
+#tk-menu .tk-sep {
+  height: 1px;
+  margin: 10px 14px;
+  background: var(--mn-line);
+}
+#tk-menu .tk-mi {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px 6px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: 500 14.5px/1.2 inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s ease;
+}
+#tk-menu .tk-mi:hover { background: var(--mn-tile); }
+#tk-menu .tk-mi:hover .tk-ico { transform: scale(1.06); }
+#tk-menu .tk-ico {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mn-tile);
+  color: var(--mn-fg);
+  transition: transform .2s var(--tk-ease), background .15s ease, color .15s ease;
+}
+#tk-menu .tk-ico > * {
+  position: static !important;
+  transform: none !important;
+  margin: 0 !important;
+  pointer-events: none;
+}
+#tk-menu .tk-ico svg { width: 21px !important; height: 21px !important; }
+#tk-menu .tk-ico .tk-ico-img { width: 26px !important; height: 26px !important; border-radius: 50%; object-fit: cover; }
+#tk-menu .tk-mi.on { font-weight: 700; }
+#tk-menu .tk-mi.on .tk-ico {
+  background: var(--mn-acc);
+  color: #fff;
+  box-shadow: 0 8px 18px -8px var(--mn-acc);
+}
+#tk-menu .tk-mi.on::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  width: 4px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 0 4px 4px 0;
+  background: var(--mn-acc);
+}
+
+/* the main tabs live in the bar; the sheet shows the rest as tiles */
+#tk-menu .tk-mn-main, #tk-menu .tk-sep { display: none; }
+#tk-menu .tk-mn-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+#tk-menu .tk-mn-more .tk-mi {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 12px 4px 10px;
+  border-radius: 18px;
+  font-size: 12.5px;
+  text-align: center;
+}
+#tk-menu .tk-mn-more .tk-ico { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 15px; }
+#tk-menu .tk-mn-more .tk-lbl { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tk-menu .tk-mn-more .tk-mi.on::before { display: none; }
+#tk-menu .tk-mn-more .tk-mi.on { background: color-mix(in srgb, var(--mn-acc) 12%, transparent); }
+
+/* cascade in when the sheet opens */
+body.tk.tk-menu #tk-menu .tk-mi {
+  animation: tk-mi-in .38s var(--tk-ease) both;
+  animation-delay: calc(60ms + var(--i, 0) * 28ms);
+}
+@keyframes tk-mi-in {
+  from { opacity: 0; transform: translateY(12px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.tk.tk-menu #tk-menu .tk-mi { animation: none; }
+  #tk-menu { transition: none; }
+}
+
+/* footer: chat color switch + light/dark */
+#tk-menu .tk-mf {
+  flex: 0 0 auto;
+  margin: 0 10px 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 18px;
+  background: var(--mn-tile);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#tk-menu .tk-tog {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+#tk-menu .tk-tog-lbl { flex: 1; }
+#tk-menu .tk-tog input { display: none; }
+#tk-menu .tk-tog i {
+  position: relative;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--mn-fg) 18%, transparent);
+  transition: background .18s ease;
+}
+#tk-menu .tk-tog i::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+  transition: transform .22s var(--tk-ease);
+}
+#tk-menu .tk-tog input:checked + i { background: var(--mn-acc); }
+#tk-menu .tk-tog input:checked + i::after { transform: translateX(16px); }
+#tk-menu .tk-mode {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mn-bg);
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .25s var(--tk-ease);
+}
+#tk-menu .tk-mode:hover { transform: rotate(-20deg); }
+#tk-menu .tk-mode svg { width: 17px; height: 17px; }
+
+/* ---------- floating new chat ---------- */
+
+body.tk.tk-app.tk-narrow:not(.tk-chat):not(.tk-drawer):not(.tk-menu) #tk-fab { display: flex; }
+#tk-fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(var(--tk-bar-h) + 14px);
+  z-index: 900;
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 18px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: var(--tk-fab, #25d366);
+  color: var(--tk-fab-ink, #0b141a);
+  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, .4);
+  transition: transform .2s var(--tk-spring), box-shadow .15s ease;
+}
+#tk-fab:hover { transform: translateY(-3px) rotate(-4deg); }
+#tk-fab:active { transform: scale(.94); }
+#tk-fab svg { width: 24px; height: 24px; }
+
+/* ---------- back arrow (floated over the chat header) ---------- */
+
+body.tk.tk-app.tk-narrow.tk-chat:not(.tk-right):not(.tk-nolist) #tk-back { display: flex; }
+#tk-back {
+  position: fixed;
+  z-index: 450;
+  top: 12px;
+  left: 80px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  color: var(--WDS-content-default, #111);
+  cursor: pointer;
+}
+#tk-back:hover { background: var(--WDS-surface-highlight, rgba(0, 0, 0, .06)); }
+#tk-back svg { width: 22px; height: 22px; }
+body.tk.tk-app.tk-narrow #main > header { padding-left: 46px !important; }
+
+/* ==================================================================
+   CHAT HEADER: photo backdrop + fade into the messages
+   The normal WhatsApp header layout is kept. Behind it sits a blurred
+   copy of the contact's photo (--tk-hdr-img from compact.js); the header
+   floats over the message list and its bottom edge fades out, so the
+   messages scroll softly underneath it.
+   ================================================================== */
+
+body.tk.tk-app { --tk-hdr-fade: 26px; }
+
+body.tk.tk-app.tk-chat #main > header {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  /* auto, not WhatsApp's 100%: with side padding 100% would overflow */
+  width: auto !important;
+  z-index: 20 !important;
+  margin: 0 !important;
+  padding-bottom: var(--tk-hdr-fade) !important;
+  box-sizing: content-box !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: rgba(var(--tk-aura, 20, 22, 30), .55) !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tk-hdr-fade)), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tk-hdr-fade)), transparent 100%);
+}
+body.tk.tk-app.tk-chat #main > header::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--tk-hdr-img, none) center / cover no-repeat;
+  filter: blur(20px) saturate(1.3) brightness(.6);
+  opacity: .9;
+}
+body.tk.tk-app.tk-chat.tk-hdr-noimg #main > header::before {
+  background: radial-gradient(80% 140% at 30% 0%, rgba(var(--tk-aura, 110, 130, 160), .75), transparent 75%);
+  filter: none;
+}
+body.tk.tk-app.tk-chat #main > header > * { position: relative; z-index: 1; }
+body.tk.tk-app.tk-chat #main > header :is(span, div, button, [role="button"]) { color: #fff !important; }
+body.tk.tk-app.tk-chat #main > header [data-testid="chat-subtitle"] { opacity: .82; }
+body.tk.tk-app.tk-chat #main > header [data-testid="label-chat-header-button"] {
+  background: rgba(255, 255, 255, .16) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2) !important;
+}
+body.tk.tk-app.tk-chat #main > header [data-testid="conversation-info-header-chat-title-name"] {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .35);
+}
+
+/* messages start below the header and pass under its fade */
+body.tk.tk-app.tk-chat #main [data-testid="conversation-panel-messages"] {
+  padding-top: 72px !important;
+  box-sizing: border-box !important;
+}
+
+/* back arrow: light, on the photo */
+body.tk.tk-app.tk-narrow.tk-chat #tk-back { color: #fff; }
+body.tk.tk-app.tk-narrow.tk-chat #tk-back:hover { background: rgba(255, 255, 255, .14); }
+
+/* ==================================================================
+   HERO HEADER (narrow, chat open)
+   On a phone-width window the header becomes a centered stack, like the
+   original WhatsApp Web Compact: big avatar, full name and status, round
+   action buttons, all on the blurred photo, fading into the messages.
+   More specific than the slim header above, so it wins when narrow.
+   ================================================================== */
+
+body.tk.tk-app { --tk-hero-h: 214px; }
+
+body.tk.tk-app.tk-narrow.tk-chat #main > header {
+  height: var(--tk-hero-h) !important;
+  min-height: 0 !important;
+  padding: 18px 12px 30px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);
+}
+
+/* avatar + title stack */
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-info-header"] {
+  position: static !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  height: auto !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-info-header"] > div:first-child {
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  position: relative;
+  z-index: 1;
+}
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-header-avatar"],
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-header-avatar"] > div,
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-header-avatar"] :is(img, svg) {
+  width: 76px !important;
+  height: 76px !important;
+  min-width: 76px !important;
+  border-radius: 50% !important;
+}
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-header-avatar"] > div {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .55), 0 12px 30px -8px rgba(0, 0, 0, .6) !important;
+  overflow: hidden !important;
+}
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-header-avatar"] img { object-fit: cover !important; }
+
+/* the whole stack opens contact info, like tapping the header in the app */
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-info-header-button"] {
+  position: absolute !important;
+  inset: 0 0 52px 0 !important;
+  width: auto !important;
+  height: auto !important;
+  z-index: 2 !important;
+}
+
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-info-header-content"] {
+  align-items: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  max-width: 320px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  position: relative;
+  z-index: 1;
+}
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-info-header-content"] * {
+  justify-content: center !important;
+  text-align: center !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
+}
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="conversation-info-header-chat-title-name"] {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.01em;
+}
+body.tk.tk-app.tk-narrow.tk-chat #main > header [data-testid="chat-subtitle"] { font-size: 12.5px !important; }
+
+/* action buttons: centered frosted round chips */
+body.tk.tk-app.tk-narrow.tk-chat #main > header > div:last-child {
+  width: 100% !important;
+  justify-content: center !important;
+  align-items: center !important;
+  margin: 2px 0 0 !important;
+  z-index: 3;
+}
+body.tk.tk-app.tk-narrow.tk-chat #main > header > div:last-child > div {
+  justify-content: center !important;
+  gap: 10px !important;
+}
+body.tk.tk-app.tk-narrow.tk-chat #main > header > div:last-child :is(button, [role="button"]) {
+  background: rgba(255, 255, 255, .16) !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18) !important;
+}
+body.tk.tk-app.tk-narrow.tk-chat #main > header > div:last-child :is(button, [role="button"]):hover {
+  background: rgba(255, 255, 255, .26) !important;
+}
+
+/* messages start below the hero and pass under its fade */
+body.tk.tk-app.tk-narrow.tk-chat #main [data-testid="conversation-panel-messages"] {
+  padding-top: calc(var(--tk-hero-h) - 18px) !important;
+}
+
+/* back arrow: a dark round chip on the photo */
+body.tk.tk-app.tk-narrow.tk-chat #tk-back {
+  background: rgba(0, 0, 0, .22);
+  border-radius: 50%;
+}
+body.tk.tk-app.tk-narrow.tk-chat #tk-back:hover { background: rgba(0, 0, 0, .36); }
+
+/* ==================================================================
+   CHAT BACKGROUND + DOODLES from the contact's photo
+   --tk-aura   dominant color of the photo ("r, g, b")
+   --tk-doodle that color lifted (dark aura) or deepened (light aura)
+   ================================================================== */
+
+/* doodles back on in every skin, painted in the contact's color */
+body.tk.tk-app.tk-aura.tk-ink #main {
+  --WDS-systems-chat-foreground-wallpaper: rgba(var(--tk-doodle-lift), .16) !important;
+}
+body.tk.tk-app.tk-aura.tk-paper #main {
+  --WDS-systems-chat-foreground-wallpaper: rgba(var(--tk-doodle-deep), .20) !important;
+}
+body.tk.tk-app.tk-aura #main > [data-testid^="conversation-background"] {
+  display: block !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* the background itself: a wash of the color, strongest at the top */
+body.tk.tk-app.tk-aura #main [data-testid="conversation-panel-body"] {
+  background-image:
+    radial-gradient(120% 55% at 50% 0%, rgba(var(--tk-aura), .40), transparent 72%),
+    linear-gradient(rgba(var(--tk-aura), .14), rgba(var(--tk-aura), .14)) !important;
+}
+
+/* ---------- composer follows the aura ---------------------------------
+   The bottom strip carries the same wash as the message area (no seam),
+   and the input pill takes a light tint of the contact's color. */
+
+body.tk.tk-app.tk-aura #main footer {
+  background-color: transparent !important;
+  background-image: linear-gradient(rgba(var(--tk-aura), .14), rgba(var(--tk-aura), .14)) !important;
+}
+body.tk.tk-app.tk-aura.tk-ink #main {
+  --WDS-systems-chat-surface-composer: color-mix(in srgb, rgb(var(--tk-aura)) 20%, rgba(22, 24, 26, .9)) !important;
+  --WDS-systems-chat-surface-tray: transparent !important;
+}
+body.tk.tk-app.tk-aura.tk-paper #main {
+  --WDS-systems-chat-surface-composer: color-mix(in srgb, rgb(var(--tk-aura)) 10%, rgba(255, 255, 255, .92)) !important;
+  --WDS-systems-chat-surface-tray: transparent !important;
+}
+body.tk.tk-app.tk-aura #main footer [contenteditable="true"] { caret-color: rgb(var(--tk-doodle-lift, 255, 255, 255)); }
+body.tk.tk-app.tk-aura.tk-paper #main footer [contenteditable="true"] { caret-color: rgb(var(--tk-doodle-deep, 0, 0, 0)); }
+
+/* ==================================================================
+   POPUPS (any design, narrow windows)
+   WhatsApp's confirm popups ("open in another window", delete, leave
+   group...) are a fixed 500px card in a 748px wide layer: on a phone
+   width window they overflow. Fit them to the window and tighten them.
+   ================================================================== */
+
+@media (max-width: 899px) {
+  body.tk [role="dialog"]:has(> [data-testid="confirm-popup"]) {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100vw !important;
+    left: 0 !important;
+    right: 0 !important;
+    box-sizing: border-box !important;
+    padding: 0 12px !important;
+  }
+  /* the fixed backdrop sizes to its content: stretch it to the window */
+  body.tk div:has(> [role="dialog"] > [data-testid="confirm-popup"]) {
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  body.tk [data-testid="confirm-popup"] {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: min(420px, calc(100vw - 24px)) !important;
+    margin: 0 auto !important;
+    padding: 16px 18px 14px !important;
+    border-radius: 18px !important;
+    box-sizing: border-box !important;
+    box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .6) !important;
+  }
+  body.tk [data-testid="confirm-popup"] > div { width: auto !important; }
+  body.tk [data-testid="confirm-popup"] [data-testid="popup-contents"] {
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+  }
+  /* the button row sits 50px below the text: bring it up */
+  body.tk [data-testid="confirm-popup"] [data-testid="popup-contents"] + div {
+    padding: 14px 0 0 !important;
+  }
+  body.tk [data-testid="confirm-popup"] [role="group"] { gap: 6px !important; }
+  body.tk [data-testid="confirm-popup"] [role="group"] button {
+    height: 34px !important;
+    min-height: 0 !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+  }
+}
+
+/* ---------- home: top of the avatar rail while a chat is open ----------
+   Fills the slot the rail keeps free above the avatars and takes you back
+   to the chat list. */
+
+body.tk.tk-app.tk-narrow.tk-chat:not(.tk-right):not(.tk-nolist) #tk-home { display: flex; }
+#tk-home {
+  position: fixed;
+  z-index: 950;
+  top: calc(10px + var(--tk-isl, 0px));
+  left: calc(var(--tk-rail-w) / 2 - 21px + var(--tk-isl, 0px));
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 14px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--tk-ring, #25d366);
+  background: color-mix(in srgb, var(--tk-ring, #25d366) 16%, transparent);
+  transition: background .15s ease, transform .25s var(--tk-spring), border-radius .25s var(--tk-ease);
+}
+#tk-home:hover {
+  background: color-mix(in srgb, var(--tk-ring, #25d366) 28%, transparent);
+  border-radius: 50%;
+  transform: translateY(-1px);
+}
+#tk-home:active { transform: scale(.92); }
+#tk-home svg { width: 22px; height: 22px; }
+
+/* ---------- typing: a live ring on the avatar ---------------------------
+   A contact who is typing (or recording) gets an accent ring around the
+   photo that keeps sending out a soft ripple, and the photo breathes.
+   Works in the full list and in the avatar rail next to an open chat. */
+
+body.tk.tk-app #pane-side [data-tk-typing] [data-tk-av] {
+  border-radius: 50% !important;
+  aspect-ratio: 1;
+  animation: tk-typing-ring 1.4s ease-out infinite, tk-typing-breathe 1.4s ease-in-out infinite !important;
+}
+@keyframes tk-typing-ring {
+  0% {
+    box-shadow:
+      0 0 0 2.5px var(--tk-ring, #25d366),
+      0 0 0 2.5px color-mix(in srgb, var(--tk-ring, #25d366) 60%, transparent);
+  }
+  75%, 100% {
+    box-shadow:
+      0 0 0 2.5px var(--tk-ring, #25d366),
+      0 0 0 11px color-mix(in srgb, var(--tk-ring, #25d366) 0%, transparent);
+  }
+}
+@keyframes tk-typing-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(.94); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.tk.tk-app #pane-side [data-tk-typing] [data-tk-av] {
+    animation: none !important;
+    box-shadow: 0 0 0 2.5px var(--tk-ring, #25d366) !important;
+  }
+}
+
+/* the open chat's own avatar (big header photo) rings while they type */
+/* on the avatar's own box: its inner photo box carries an !important
+   ring shadow, which an animation cannot override */
+body.tk.tk-app.tk-chat.tk-typing #main > header [data-testid="conversation-header-avatar"] {
+  border-radius: 50% !important;
+  animation: tk-typing-hero 1.4s ease-out infinite !important;
+}
+@keyframes tk-typing-hero {
+  0% {
+    box-shadow:
+      0 0 0 3px var(--tk-ring, #25d366),
+      0 0 0 3px color-mix(in srgb, var(--tk-ring, #25d366) 65%, transparent),
+      0 12px 30px -8px rgba(0, 0, 0, .6);
+  }
+  75%, 100% {
+    box-shadow:
+      0 0 0 3px var(--tk-ring, #25d366),
+      0 0 0 16px color-mix(in srgb, var(--tk-ring, #25d366) 0%, transparent),
+      0 12px 30px -8px rgba(0, 0, 0, .6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.tk.tk-app.tk-chat.tk-typing #main > header [data-testid="conversation-header-avatar"] {
+    animation: none !important;
+    box-shadow: 0 0 0 3px var(--tk-ring, #25d366) !important;
+  }
+}
+
+/* in-chat typing bubble: WhatsApp keeps its own wide left gutter for it;
+   line it up with the incoming bubbles (12px row padding) */
+body.tk.tk-app #main [data-testid^="typing-indicator"] {
+  margin-left: 0 !important;
+  margin-inline-start: 0 !important;
+  padding-left: 12px !important;
+  padding-inline-start: 12px !important;
+  left: 0 !important;
+  inset-inline-start: 0 !important;
+}
+body.tk.tk-app #main [data-testid^="typing-indicator"] > div {
+  margin-left: 0 !important;
+  margin-inline-start: 0 !important;
+}
+
+/* ==================================================================
+   MORE SHEET (v2)
+   A floating glass card above the tab bar that springs out of the More
+   tab. Colored icon tiles, a soft photo header, settings as rows.
+   ================================================================== */
+
+body.tk.tk-app #tk-menu {
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--tk-bar-h) + 8px);
+  max-height: calc(100vh - var(--tk-bar-h) - 24px);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--mn-bg) 86%, transparent);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid color-mix(in srgb, var(--mn-fg) 10%, transparent);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .03) inset;
+  transform-origin: 90% 100%;
+  transform: translateY(24px) scale(.9);
+  opacity: 0;
+  transition: transform .38s var(--tk-spring), opacity .2s ease, visibility 0s linear .38s;
+}
+body.tk.tk-app.tk-menu #tk-menu {
+  transform: none;
+  opacity: 1;
+  transition: transform .42s var(--tk-spring), opacity .18s ease;
+}
+/* the bar stays visible under the card, More lit */
+body.tk.tk-app.tk-menu #tk-scrim { bottom: var(--tk-bar-h); }
+body.tk.tk-app.tk-menu #tk-tabs .tk-tab-more { color: var(--tb-fg); font-weight: 700; }
+body.tk.tk-app.tk-menu #tk-tabs .tk-tab-more .tk-ti::before { opacity: 1; transform: none; }
+body.tk.tk-app.tk-menu #tk-tabs .tk-tab-more .tk-ti svg { transform: rotate(90deg); transition: transform .3s var(--tk-spring); }
+
+/* header: photo melts into the card */
+body.tk.tk-app #tk-menu .tk-mh { padding: 22px 18px 26px; }
+body.tk.tk-app #tk-menu .tk-mh::before { display: none; }
+body.tk.tk-app #tk-menu .tk-mh::after {
+  height: 100%;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, .1) 0%, transparent 45%, color-mix(in srgb, var(--mn-bg) 92%, transparent) 100%);
+}
+body.tk.tk-app #tk-menu .tk-mh-bg { filter: blur(26px) saturate(1.5) brightness(.75); opacity: .95; }
+body.tk.tk-app #tk-menu .tk-me {
+  flex-basis: 54px;
+  width: 54px;
+  height: 54px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 10px 26px -8px rgba(0, 0, 0, .6);
+}
+body.tk.tk-app #tk-menu .tk-who { color: var(--mn-fg); text-shadow: none; }
+body.tk.tk-app #tk-menu .tk-brand { font-size: 17px; }
+body.tk.tk-app #tk-menu .tk-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 3px 10px 3px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 1;
+  color: var(--mn-fg);
+  background: color-mix(in srgb, var(--mn-fg) 10%, transparent);
+}
+body.tk.tk-app #tk-menu .tk-sub::after { content: "\203A"; font-size: 15px; line-height: 1; opacity: .7; }
+body.tk.tk-app #tk-menu .tk-x {
+  top: 14px;
+  right: 14px;
+  color: var(--mn-fg);
+  background: color-mix(in srgb, var(--mn-fg) 10%, transparent);
+}
+
+/* tiles: each destination gets its own hue */
+body.tk.tk-app #tk-menu .tk-mb { padding: 2px 12px 10px; }
+body.tk.tk-app #tk-menu .tk-mn-more { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi { padding: 10px 2px 8px; font-weight: 600; font-size: 12px; }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi:nth-child(6n+1) { --hue: #25d366; }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi:nth-child(6n+2) { --hue: #3b9bff; }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi:nth-child(6n+3) { --hue: #ff9f2e; }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi:nth-child(6n+4) { --hue: #a774ff; }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi:nth-child(6n+5) { --hue: #ff5c8a; }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi:nth-child(6n+6) { --hue: #1fc7c1; }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-ico {
+  width: 50px;
+  height: 50px;
+  border-radius: 17px;
+  color: var(--hue);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--hue) 26%, transparent), color-mix(in srgb, var(--hue) 10%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 22%, transparent);
+}
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi:hover { background: none; }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi:hover .tk-ico { transform: translateY(-3px) scale(1.05); }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi.on { background: none; }
+body.tk.tk-app #tk-menu .tk-mn-more .tk-mi.on .tk-ico {
+  color: #fff;
+  background: var(--hue);
+  box-shadow: 0 10px 20px -8px var(--hue);
+}
+
+/* settings rows */
+body.tk.tk-app #tk-menu .tk-mf {
+  margin: 0 12px 12px;
+  padding: 4px;
+  display: block;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--mn-fg) 6%, transparent);
+}
+body.tk.tk-app #tk-menu .tk-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px 7px 8px;
+  border-radius: 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+body.tk.tk-app #tk-menu .tk-row + .tk-row { margin-top: 2px; }
+body.tk.tk-app #tk-menu .tk-rico {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mn-acc);
+  background: color-mix(in srgb, var(--mn-acc) 15%, transparent);
+}
+body.tk.tk-app #tk-menu .tk-rico svg { width: 18px; height: 18px; }
+body.tk.tk-app #tk-menu .tk-seg {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mn-fg) 9%, transparent);
+}
+body.tk.tk-app #tk-menu .tk-seg button {
+  width: 38px;
+  height: 28px;
+  border: 0;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--mn-mute);
+  background: none;
+  transition: background .15s ease, color .15s ease;
+}
+body.tk.tk-app #tk-menu .tk-seg button svg { width: 16px; height: 16px; }
+body.tk.tk-app #tk-menu .tk-seg button.on {
+  color: var(--mn-fg);
+  background: var(--mn-bg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
+}
+
+/* ==================================================================
+   PRIVACY BLUR (body.tk-blur, any design)
+   Names, photos, previews, messages and the chat header go soft; the
+   thing under the pointer (a row, a message, the header) comes clear.
+   The composer stays sharp: you need to see what you type.
+   ================================================================== */
+
+body.tk.tk-blur #pane-side [role="row"] > [role="gridcell"] > div > div > div,
+body.tk.tk-blur #main [data-testid="msg-container"],
+body.tk.tk-blur #main > header [data-testid="conversation-info-header"] {
+  filter: blur(7px) saturate(.8);
+  transition: filter .18s ease;
+}
+body.tk.tk-blur #main [data-testid="msg-container"] { filter: blur(8px) saturate(.8); }
+body.tk.tk-blur #pane-side [role="row"]:hover > [role="gridcell"] > div > div > div,
+body.tk.tk-blur #main [data-testid="msg-container"]:hover,
+body.tk.tk-blur #main > header:hover [data-testid="conversation-info-header"] {
+  filter: none;
+}
+/* the blurred photo backdrop of the hero header would leak the face */
+body.tk.tk-blur.tk-app #main > header::before { filter: blur(40px) saturate(1.1) brightness(.55); }
+
+#tk-toast {
+  position: fixed;
+  z-index: 1200;
+  top: 14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 11px;
+  border-radius: 999px;
+  font: 600 13px/1 system-ui, sans-serif;
+  color: #fff;
+  background: rgba(20, 22, 24, .86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .6);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -12px) scale(.96);
+  transition: opacity .2s ease, transform .3s var(--tk-spring, ease);
+}
+#tk-toast.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#tk-toast svg { width: 17px; height: 17px; }
+
+#tk-menu .tk-tog-lbl kbd {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font: 600 10px/1.4 inherit;
+  color: var(--mn-mute);
+  background: color-mix(in srgb, var(--mn-fg) 9%, transparent);
+}
+
+/* ---------- per contact sound: bell over the chat header ---------------
+   Top right of the hero header, mirroring the back arrow. Shows the
+   chat's own sound name when one is set. */
+
+body.tk.tk-app.tk-narrow.tk-chat:not(.tk-right):not(.tk-nolist) #tk-bell { display: flex; }
+body.tk.tk-app:not(.tk-narrow).tk-chat:not(.tk-nolist) #tk-bell { display: flex; }
+#tk-bell {
+  position: fixed;
+  z-index: 960;
+  height: 36px;
+  width: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #fff;
+  font: 600 12px/1 inherit;
+  background: rgba(0, 0, 0, .22);
+  transition: background .15s ease, transform .2s var(--tk-spring);
+}
+#tk-bell:hover { background: rgba(0, 0, 0, .36); }
+#tk-bell:active { transform: scale(.94); }
+#tk-bell svg { width: 18px; height: 18px; flex: 0 0 auto; }
+#tk-bell span:empty { display: none; }
+#tk-bell.on { background: var(--tk-ring, #25d366); color: #fff; }
+#tk-bell.on svg { animation: tk-ring-bell .6s ease 1; transform-origin: 50% 10%; }
+@keyframes tk-ring-bell {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(16deg); }
+  40% { transform: rotate(-13deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-4deg); }
+}
+
+#tk-bellmenu {
+  position: fixed;
+  z-index: 1100;
+  width: 196px;
+  padding: 6px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--WDS-content-default, #111);
+  background: color-mix(in srgb, var(--WDS-surface-elevated-default, #fff) 92%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid color-mix(in srgb, var(--WDS-content-default, #111) 10%, transparent);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .55);
+  transform-origin: 90% 0;
+  animation: tk-bm-in .22s var(--tk-spring, ease);
+}
+@keyframes tk-bm-in { from { opacity: 0; transform: scale(.92) translateY(-6px); } to { opacity: 1; transform: none; } }
+#tk-bellmenu .tk-bm-head {
+  padding: 8px 10px 6px;
+  font: 700 11px/1.2 inherit;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--WDS-content-deemphasized, #667781);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tk-bellmenu .tk-bm-item {
+  position: relative;
+  padding: 9px 12px 9px 30px;
+  border: 0;
+  border-radius: 12px;
+  text-align: left;
+  font: 500 13.5px/1.2 inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+#tk-bellmenu .tk-bm-item:hover { background: color-mix(in srgb, var(--WDS-content-default, #111) 7%, transparent); }
+#tk-bellmenu .tk-bm-item.on { font-weight: 700; }
+#tk-bellmenu .tk-bm-item.on::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--tk-ring, #25d366);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tk-ring, #25d366) 25%, transparent);
+}
+
+/* ==================================================================
+   PHONE APP HOME (narrow, chat list on screen)
+   Like WhatsApp on iOS: a row of round buttons (menu left, green new
+   chat right), a big "Chats" title, a pill search, and a floating
+   capsule tab bar with Updates, Calls, Communities, Chats and You.
+   ================================================================== */
+
+body.tk.tk-app.tk-narrow { --tk-bar-h: 84px; }
+
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header {
+  display: block !important;
+  position: relative !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 66px 18px 8px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header::before {
+  content: attr(data-tk-title);
+  display: block;
+  font: 800 33px/1.1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -.025em;
+  color: var(--WDS-content-default, #111b21);
+}
+/* the "WhatsApp" title gives way to the big one; the inner header row
+   collapses and its action box floats up as the top button row */
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header [data-testid="drawer-title-body"] {
+  display: none !important;
+}
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header > header {
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: visible !important;
+}
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header :has(> [data-tk-actions]) {
+  position: absolute !important;
+  top: 12px !important;
+  left: 16px !important;
+  right: 16px !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 2;
+}
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header [data-tk-actions] {
+  width: 100% !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+}
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header [data-tk-ncbox] { order: 2 !important; }
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header [data-tk-actions] > :not([data-tk-ncbox]) :is(button, [role="button"]) {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: color-mix(in srgb, var(--WDS-content-default, #111) 9%, transparent) !important;
+}
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header [data-tk-actions] > :not([data-tk-ncbox]) svg { transform: rotate(90deg); }
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header [data-tk-newchat] {
+  width: 44px !important;
+  height: 44px !important;
+  color: #0b141a !important;
+  background: var(--tk-nc, #25d366) !important;
+  box-shadow: 0 8px 20px -8px var(--tk-nc, #25d366) !important;
+}
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-tk-col="list"] > header [data-tk-newchat]:hover {
+  background: var(--tk-nc, #25d366) !important;
+  filter: brightness(1.08);
+}
+
+/* pill search */
+body.tk.tk-app.tk-narrow:not(.tk-chat) [data-testid="chat-list-search-container"] > div {
+  border-radius: 999px !important;
+}
+
+/* floating capsule tab bar */
+body.tk.tk-app.tk-narrow #tk-tabs {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 66px;
+  padding: 5px;
+  gap: 2px;
+  border-radius: 34px;
+  border: 1px solid color-mix(in srgb, var(--tb-fg) 10%, transparent);
+  background: color-mix(in srgb, var(--WDS-surface-default, #fff) 80%, transparent);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .55);
+}
+body.tk.tk-app.tk-narrow #tk-tabs .tk-tab {
+  border-radius: 28px;
+  gap: 3px;
+  color: var(--tb-fg);
+  font-size: 11.5px;
+  transition: background .2s ease;
+}
+body.tk.tk-app.tk-narrow #tk-tabs .tk-ti { width: auto; height: 28px; }
+body.tk.tk-app.tk-narrow #tk-tabs .tk-ti::before { display: none; }
+body.tk.tk-app.tk-narrow #tk-tabs .tk-tab.on {
+  background: color-mix(in srgb, var(--tb-fg) 11%, transparent);
+  font-weight: 700;
+}
+body.tk.tk-app.tk-narrow.tk-menu #tk-tabs .tk-tab-more {
+  background: color-mix(in srgb, var(--tb-fg) 11%, transparent);
+}
+body.tk.tk-app.tk-narrow #tk-tabs .tk-me-av {
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+body.tk.tk-app.tk-narrow #tk-tabs .tk-tab-more.on .tk-me-av,
+body.tk.tk-app.tk-narrow.tk-menu #tk-tabs .tk-me-av {
+  box-shadow: 0 0 0 2px var(--tb-acc);
+}
+body.tk.tk-app.tk-narrow.tk-menu #tk-tabs .tk-tab-more .tk-ti svg { transform: none; }
+
+/* ==================================================================
+   EXTRAS
+   ================================================================== */
+
+/* ---- big titles on Updates / Calls / Communities (tk-dprim) ---- */
+body.tk.tk-app.tk-narrow.tk-dprim:not(.tk-chat) [data-testid="drawer-left"] header:not(header header):has([data-testid="drawer-title-body"]) {
+  display: block !important;
+  position: relative !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 66px 18px 8px !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+body.tk.tk-app.tk-narrow.tk-dprim:not(.tk-chat) [data-testid="drawer-left"] header header {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+}
+body.tk.tk-app.tk-narrow.tk-dprim:not(.tk-chat) [data-testid="drawer-left"] :has(> [data-testid="drawer-title-body"]) {
+  display: block !important;
+  height: auto !important;
+  padding: 0 !important;
+}
+body.tk.tk-app.tk-narrow.tk-dprim:not(.tk-chat) [data-testid="drawer-left"] [data-testid="drawer-title-body"] {
+  width: 100% !important;
+  margin: 0 !important;
+}
+body.tk.tk-app.tk-narrow.tk-dprim:not(.tk-chat) [data-testid="drawer-left"] [data-testid="drawer-title-body"] :is(h1, h2, span) {
+  font: 800 33px/1.15 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  letter-spacing: -.025em !important;
+  color: var(--WDS-content-default, #111b21) !important;
+  overflow: visible !important;
+}
+/* the title's sibling (the action buttons) floats up as the top row */
+body.tk.tk-app.tk-narrow.tk-dprim:not(.tk-chat) [data-testid="drawer-left"] :has(> [data-testid="drawer-title-body"]) > :not([data-testid="drawer-title-body"]) {
+  position: absolute !important;
+  top: 12px !important;
+  right: 16px !important;
+  display: flex !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+body.tk.tk-app.tk-narrow.tk-dprim:not(.tk-chat) [data-testid="drawer-left"] header :is(button, [role="button"]) {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: color-mix(in srgb, var(--WDS-content-default, #111) 9%, transparent) !important;
+}
+
+/* ---- big "Chats" title folds into the top row on scroll ---- */
+body.tk.tk-app.tk-narrow.tk-scrolled:not(.tk-chat) [data-tk-col="list"] > header {
+  padding-top: 64px !important;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--WDS-content-default, #111) 10%, transparent) !important;
+}
+body.tk.tk-app.tk-narrow.tk-scrolled:not(.tk-chat) [data-tk-col="list"] > header::before {
+  position: absolute;
+  top: 24px;
+  left: 76px;
+  right: 76px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  animation: tk-title-fold .22s ease;
+}
+@keyframes tk-title-fold { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---- row swipes ---- */
+body.tk.tk-app #pane-side [role="row"][data-tk-swipe] { overflow: hidden; }
+body.tk.tk-app #pane-side [role="row"][data-tk-swipe] > [role="gridcell"] {
+  transform: translateX(var(--tk-sx, 0px));
+  transition: transform .2s var(--tk-ease);
+  background: var(--WDS-surface-default, #fff);
+  position: relative;
+  z-index: 1;
+}
+body.tk.tk-app #pane-side [role="row"][data-tk-swipe]::before {
+  content: attr(data-tk-swipe-label);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 26px;
+  font: 700 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #fff;
+  opacity: .55;
+  transition: opacity .15s ease;
+}
+body.tk.tk-app #pane-side [role="row"][data-tk-swipe="right"]::before { background: #3b82f6; justify-content: flex-start; }
+body.tk.tk-app #pane-side [role="row"][data-tk-swipe="left"]::before { background: #8e8e93; justify-content: flex-end; }
+body.tk.tk-app #pane-side [role="row"][data-tk-armed]::before { opacity: 1; }
+
+/* ---- quick replies ---- */
+#tk-qr {
+  position: fixed;
+  z-index: 1100;
+  padding: 6px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--WDS-content-default, #111);
+  background: color-mix(in srgb, var(--WDS-surface-elevated-default, #fff) 94%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid color-mix(in srgb, var(--WDS-content-default, #111) 10%, transparent);
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, .5);
+  animation: tk-bm-in .18s var(--tk-spring, ease);
+}
+#tk-qr .tk-qr-head {
+  padding: 6px 10px 4px;
+  font: 700 10.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--WDS-content-deemphasized, #667781);
+}
+#tk-qr .tk-qr-item {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 12px;
+  text-align: left;
+  font: 500 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tk-qr .tk-qr-item.on,
+#tk-qr .tk-qr-item:hover { background: color-mix(in srgb, var(--tk-ring, #25d366) 16%, transparent); }
+
+/* ---- long messages fold ---- */
+body.tk.tk-collapse #main [data-tk-long]:not([data-tk-open]) .selectable-text {
+  display: block;
+  max-height: 168px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent);
+}
+body.tk.tk-collapse #main [data-tk-long]:not([data-tk-open]) .copyable-text::after {
+  content: "Show more";
+  display: block;
+  margin-top: 2px;
+  font: 700 12.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--tk-ring, #25d366);
+  cursor: pointer;
+}
+body.tk.tk-collapse #main [data-tk-long]:not([data-tk-open]) { cursor: pointer; }
+
+/* ---- text size and spacing ---- */
+body.tk.tk-fs #main .selectable-text {
+  font-size: calc(14.2px * var(--tk-fs, 1)) !important;
+  line-height: 1.42 !important;
+}
+body.tk.tk-gap #main [data-testid="conversation-panel-messages"] [role="row"] {
+  padding-top: calc(var(--tk-gap, 0px) / 2) !important;
+  padding-bottom: calc(var(--tk-gap, 0px) / 2) !important;
+}
+
+/* ---- focus mode: everything but unread and pinned recedes ---- */
+body.tk.tk-focus #pane-side [role="row"]:not([data-tk-unread]):not([data-tk-pinned]):not(:has([aria-selected="true"])) {
+  opacity: .22;
+  filter: grayscale(1);
+  transition: opacity .2s ease, filter .2s ease;
+}
+body.tk.tk-focus #pane-side [role="row"]:not([data-tk-unread]):not([data-tk-pinned]):hover {
+  opacity: .8;
+  filter: none;
+}
+
+/* ---- favorites strip on the rail ---- */
+#tk-favs {
+  position: fixed;
+  z-index: 950;
+  top: calc(62px + var(--tk-isl, 0px));
+  left: calc(var(--tk-rail-w) / 2 - 23px + var(--tk-isl, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--WDS-content-default, #111) 12%, transparent);
+}
+body.tk.tk-app:not(.tk-narrow) #tk-favs,
+body.tk.tk-app:not(.tk-chat) #tk-favs,
+body.tk.tk-app.tk-nolist #tk-favs { display: none; }
+#tk-favs .tk-fav {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  font: 700 18px/46px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #fff;
+  background: var(--tk-ring, #25d366);
+  box-shadow: 0 0 0 2px color-mix(in srgb, #f5c400 80%, transparent);
+  transition: transform .25s var(--tk-spring);
+}
+#tk-favs .tk-fav img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#tk-favs .tk-fav:hover { transform: scale(1.08); }
+#tk-favs .tk-fav.on { box-shadow: 0 0 0 2.5px var(--tk-ring, #25d366), 0 0 0 5px color-mix(in srgb, #f5c400 70%, transparent); }
+
+/* ---- rail peek ---- */
+#tk-peek {
+  position: fixed;
+  z-index: 1090; /* under the bell menu (1100) */
+  width: 230px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  pointer-events: none;
+  color: var(--WDS-content-default, #111);
+  background: color-mix(in srgb, var(--WDS-surface-elevated-default, #fff) 95%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid color-mix(in srgb, var(--WDS-content-default, #111) 10%, transparent);
+  box-shadow: 0 18px 44px -16px rgba(0, 0, 0, .55);
+  font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  animation: tk-bm-in .16s ease;
+}
+body.tk.tk-app:not(.tk-chat) #tk-peek,
+body:has(#tk-bellmenu) #tk-peek,
+body.tk.tk-app:not(.tk-narrow) #tk-peek { display: none; }
+#tk-peek .tk-pk-top { display: flex; align-items: baseline; gap: 8px; }
+#tk-peek b { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tk-peek time { font-size: 11px; color: var(--WDS-content-deemphasized, #667781); }
+#tk-peek p {
+  margin: 4px 0 0;
+  color: var(--WDS-content-deemphasized, #667781);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#tk-peek i {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 9px;
+  font: 700 11px/1.4 inherit;
+  font-style: normal;
+  color: #fff;
+  background: var(--tk-ring, #25d366);
+}
+#tk-peek i[hidden] { display: none; }
+
+/* ---- shortcuts overlay ---- */
+#tk-keys {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, .4);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: tk-fade .2s ease;
+}
+#tk-keys .tk-keys-card {
+  width: min(360px, 100%);
+  padding: 18px 18px 12px;
+  border-radius: 22px;
+  color: var(--WDS-content-default, #111);
+  background: var(--WDS-surface-elevated-default, #fff);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .6);
+  font: 13.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+#tk-keys h3 { margin: 0 0 10px; font-size: 18px; font-weight: 800; }
+#tk-keys .tk-keys-card > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid color-mix(in srgb, var(--WDS-content-default, #111) 8%, transparent);
+}
+#tk-keys span { flex: 1; }
+#tk-keys kbd {
+  padding: 3px 8px;
+  border-radius: 7px;
+  font: 600 11.5px/1.3 ui-monospace, Menlo, monospace;
+  background: color-mix(in srgb, var(--WDS-content-default, #111) 9%, transparent);
+}
+
+/* ---- bell menu: chat color + favorite ---- */
+#tk-bellmenu .tk-bm-sw { display: flex; flex-wrap: wrap; gap: 7px; padding: 4px 10px 8px; }
+#tk-bellmenu .tk-bm-c {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform .2s var(--tk-spring);
+}
+#tk-bellmenu .tk-bm-c:hover { transform: scale(1.15); }
+#tk-bellmenu .tk-bm-c.auto {
+  background: conic-gradient(#25d366, #3b9bff, #a774ff, #ff5c8a, #ff9f2e, #25d366);
+}
+/* "no color": a crossed-out empty circle */
+#tk-bellmenu .tk-bm-c.none {
+  background:
+    linear-gradient(135deg, transparent calc(50% - 1px), #e5484d calc(50% - 1px), #e5484d calc(50% + 1px), transparent calc(50% + 1px)),
+    var(--WDS-surface-elevated-default, #fff);
+  box-shadow: inset 0 0 0 1.5px var(--WDS-content-deemphasized, #8696a0);
+}
+#tk-bellmenu .tk-bm-c.none.on {
+  box-shadow: inset 0 0 0 1.5px var(--WDS-content-deemphasized, #8696a0), 0 0 0 2px var(--WDS-surface-elevated-default, #fff), 0 0 0 4px var(--WDS-content-default, #111);
+}
+#tk-bellmenu .tk-bm-c.on { box-shadow: 0 0 0 2px var(--WDS-surface-elevated-default, #fff), 0 0 0 4px var(--WDS-content-default, #111); }
+#tk-bellmenu .tk-bm-fav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  padding-left: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--WDS-content-default, #111) 8%, transparent);
+  border-radius: 0 0 12px 12px;
+}
+#tk-bellmenu .tk-bm-fav svg { width: 16px; height: 16px; color: #f5c400; flex: 0 0 auto; }
+#tk-bellmenu .tk-bm-fav.on::before { display: none; }
+
+/* ---- rail: unread count and favorite star on the avatars ---- */
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"] > [role="gridcell"] { position: relative; }
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"] > [role="gridcell"][data-tk-count]::after {
+  content: attr(data-tk-count);
+  position: absolute;
+  z-index: 3;
+  left: calc(50% + 8px);
+  top: calc(50% + 6px);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  font: 700 11px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  text-align: center;
+  color: #fff;
+  background: var(--tk-ring, #25d366);
+  box-shadow: 0 0 0 2px var(--WDS-surface-default, #111);
+  pointer-events: none;
+}
+body.tk.tk-app.tk-narrow.tk-chat #pane-side [role="row"][data-tk-fav] > [role="gridcell"]::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  left: calc(50% + 10px);
+  top: calc(50% - 30px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f5c400 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 17.3 18.2 21l-1.6-7L22 9.2l-7.2-.6L12 2 9.2 8.6 2 9.2 7.5 14l-1.7 7z'/%3E%3C/svg%3E") center / 11px no-repeat;
+  box-shadow: 0 0 0 2px var(--WDS-surface-default, #111);
+  pointer-events: none;
+}
+
+/* no chat list on the page (loading, "open in another window"): none of
+   our floating controls belong there, whatever state was left behind */
+body.tk:not(:has(#pane-side)) :is(#tk-home, #tk-back, #tk-bell, #tk-bellmenu, #tk-tabs, #tk-favs, #tk-peek, #tk-menu, #tk-scrim, #tk-qr) {
+  display: none !important;
+}
+
+/* ==================================================================
+   SCREEN LOCK (body.tk-locked, any design, even with the design off)
+   Everything but the lock screen is hidden, not just covered.
+   ================================================================== */
+body.tk-locked > :not(#tk-lock) { visibility: hidden !important; }
+#tk-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  visibility: visible !important;
+  background: var(--WDS-surface-default, #111b21);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--WDS-content-default, #e9edef);
+}
+#tk-lock .tk-lk-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(300px, calc(100vw - 32px));
+  padding: 30px 24px 22px;
+  border-radius: 24px;
+  background: var(--WDS-surface-elevated-default, #202c33);
+  box-shadow: 0 20px 60px -20px rgba(0, 0, 0, .55);
+}
+#tk-lock .tk-lk-ico {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  color: #fff;
+  background: #00a884;
+}
+#tk-lock .tk-lk-ico svg { width: 30px; height: 30px; }
+#tk-lock .tk-lk-t { font-size: 18px; font-weight: 600; }
+#tk-lock .tk-lk-s { font-size: 13px; color: var(--WDS-content-deemphasized, #8696a0); }
+#tk-lock .tk-lk-in {
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 14px;
+  outline: none;
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: .45em;
+  color: inherit;
+  background: var(--WDS-surface-default, #111b21);
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: box-shadow .15s ease;
+}
+#tk-lock .tk-lk-in:focus { box-shadow: inset 0 0 0 2px #00a884; }
+#tk-lock .tk-lk-field { position: relative; width: 100%; margin-top: 12px; }
+#tk-lock .tk-lk-field .tk-lk-in {
+  box-sizing: border-box;
+  margin-top: 0;
+  padding-left: 48px;
+  padding-right: 48px;
+  -webkit-text-security: disc;
+}
+#tk-lock .tk-lk-field .tk-lk-in.tk-lk-shown { -webkit-text-security: none; }
+/* the browser's own reveal / clear buttons ignore the theme: ours replaces them */
+#tk-lock .tk-lk-in::-ms-reveal,
+#tk-lock .tk-lk-in::-ms-clear { display: none; }
+#tk-lock .tk-lk-eye {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--WDS-content-deemphasized, #8696a0);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: color .15s ease, background .15s ease;
+}
+#tk-lock .tk-lk-eye:hover { color: var(--WDS-content-default, #e9edef); background: color-mix(in srgb, currentColor 12%, transparent); }
+#tk-lock .tk-lk-eye[aria-pressed="true"] { color: #00a884; }
+#tk-lock .tk-lk-eye svg { width: 22px; height: 22px; }
+#tk-lock .tk-lk-err { min-height: 18px; font-size: 13px; color: #f15c6d; }
+/* new messages while locked: a pill under the title, the lock pulses */
+#tk-lock .tk-lk-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #00a884;
+  background: color-mix(in srgb, #00a884 16%, transparent);
+  animation: tk-lk-pop .32s var(--tk-spring, ease);
+}
+#tk-lock .tk-lk-new[hidden] { display: none; }
+#tk-lock .tk-lk-new i {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00a884;
+}
+#tk-lock .tk-lk-new i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #00a884;
+  animation: tk-lk-dot 1.6s ease-out infinite;
+}
+#tk-lock .tk-lk-ico { position: relative; }
+#tk-lock .tk-lk-ping .tk-lk-ico { animation: tk-lk-bump .5s var(--tk-spring, ease); }
+#tk-lock .tk-lk-ping .tk-lk-ico::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 #00a884;
+  animation: tk-lk-ring 1.1s ease-out 2;
+}
+@keyframes tk-lk-pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes tk-lk-dot { from { transform: scale(1); opacity: .7; } to { transform: scale(2.8); opacity: 0; } }
+@keyframes tk-lk-bump { 30% { transform: scale(1.12) rotate(-8deg); } 60% { transform: scale(.96) rotate(5deg); } }
+@keyframes tk-lk-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, #00a884 60%, transparent); } to { box-shadow: 0 0 0 22px transparent; } }
+#tk-lock .tk-lk-card.shake { animation: tk-lk-shake .36s ease; }
+@keyframes tk-lk-shake {
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tk-lock .tk-lk-card.shake { animation: none; }
+  #tk-lock .tk-lk-ping .tk-lk-ico, #tk-lock .tk-lk-ping .tk-lk-ico::after,
+  #tk-lock .tk-lk-new, #tk-lock .tk-lk-new i::after { animation: none; }
+}
+
+/* ---- status saver ---- */
+#tk-ssave {
+  position: fixed;
+  z-index: 2147483000;
+  right: 16px;
+  bottom: 96px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 0, .45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px -6px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .18);
+  cursor: pointer;
+  transition: transform .2s var(--tk-spring, ease), background .15s ease;
+}
+#tk-ssave:hover { background: rgba(0, 0, 0, .6); transform: scale(1.06); }
+#tk-ssave:active { transform: scale(.94); }
+#tk-ssave svg { width: 24px; height: 24px; }
+#tk-ssave.done { background: #00a884; }
+#tk-ssave.auto::after {
+  content: "AUTO";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  padding: 1px 5px;
+  border-radius: 8px;
+  font: 700 9px/14px system-ui, sans-serif;
+  color: #fff;
+  background: #00a884;
+}
+body.tk-locked #tk-ssave { display: none !important; }
+
+
+/* ==================================================================
+   ACCOUNTS: switcher sheet (long press "You") and the switch page
+   ================================================================== */
+
+#tk-tabs .tk-tab-more { transition: transform .2s var(--tk-ease); }
+#tk-tabs .tk-tab-more.tk-press { transform: scale(.9); transition-duration: .48s; }
+
+#tk-acct-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1090;
+  background: rgba(0, 0, 0, .38);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: tk-fade .22s ease;
+}
+
+#tk-acct {
+  --ac-acc: var(--tk-ring, #25d366);
+  --ac-bg: var(--WDS-surface-elevated-default, #fff);
+  --ac-fg: var(--WDS-content-default, #111b21);
+  --ac-mute: var(--WDS-content-deemphasized, #667781);
+  --ac-tile: color-mix(in srgb, var(--ac-fg) 7%, transparent);
+  position: fixed;
+  z-index: 1100;
+  left: 50%;
+  bottom: 0;
+  width: min(440px, 100%);
+  max-height: 80vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+  color: var(--ac-fg);
+  background: var(--ac-bg);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -24px 70px -24px rgba(0, 0, 0, .55);
+  transform: translate(-50%, 104%);
+  transition: transform .34s var(--tk-ease, ease);
+  font-family: inherit;
+}
+#tk-acct.on { transform: translate(-50%, 0); }
+#tk-acct.busy { pointer-events: none; opacity: .6; }
+#tk-acct .tk-ag {
+  width: 38px;
+  height: 4px;
+  margin: 2px auto 10px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ac-fg) 22%, transparent);
+}
+#tk-acct .tk-ah { padding: 0 8px 8px; font-size: 19px; font-weight: 750; letter-spacing: -.015em; }
+#tk-acct .tk-al { display: flex; flex-direction: column; gap: 2px; }
+#tk-acct .tk-arow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+#tk-acct .tk-arow:hover, #tk-acct .tk-arow:focus-visible { background: var(--ac-tile); }
+#tk-acct .tk-arow.on { cursor: default; }
+#tk-acct .tk-arow.busy { opacity: .4; }
+#tk-acct .tk-aav {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  color: var(--ac-mute);
+  background: var(--ac-tile);
+}
+#tk-acct .tk-arow.on .tk-aav { box-shadow: 0 0 0 2.5px var(--ac-bg), 0 0 0 4.5px var(--ac-acc); }
+#tk-acct .tk-aav img { width: 100%; height: 100%; object-fit: cover; }
+#tk-acct .tk-aav svg { width: 24px; height: 24px; }
+#tk-acct .tk-aadd .tk-aav { color: var(--ac-acc); background: color-mix(in srgb, var(--ac-acc) 14%, transparent); }
+#tk-acct .tk-atx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#tk-acct .tk-atx b { font-size: 15.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tk-acct .tk-atx small { font-size: 12.5px; color: var(--ac-mute); }
+#tk-acct .tk-ack { color: var(--ac-acc); display: grid; }
+#tk-acct .tk-ack svg { width: 22px; height: 22px; }
+#tk-acct .tk-adel {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ac-mute);
+  cursor: pointer;
+  opacity: .7;
+  transition: background .15s ease, color .15s ease;
+}
+#tk-acct .tk-adel:hover { opacity: 1; background: var(--ac-tile); }
+#tk-acct .tk-adel.arm { opacity: 1; color: #fff; background: #e5484d; }
+#tk-acct .tk-adel svg { width: 18px; height: 18px; }
+#tk-acct .tk-anote { margin: 10px 8px 0; font-size: 12px; line-height: 1.45; color: var(--ac-mute); }
+
+/* switch page (/robots.txt?tk-switch): WhatsApp is not running here */
+html.tk-park {
+  --pk-bg: #f0f2f5;
+  --pk-fg: #111b21;
+  --pk-mute: #667781;
+  --pk-acc: #25d366;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  html.tk-park { --pk-bg: #0b141a; --pk-fg: #e9edef; --pk-mute: #8696a0; }
+}
+html.tk-park body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--pk-bg);
+  color: var(--pk-fg);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+#tk-park { width: min(340px, calc(100% - 32px)); text-align: center; }
+#tk-park .tk-pk-spin {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--pk-acc) 22%, transparent);
+  border-top-color: var(--pk-acc);
+  animation: tk-pk-spin .9s linear infinite;
+}
+@keyframes tk-pk-spin { to { transform: rotate(360deg); } }
+#tk-park .tk-pk-title { font-size: 18px; font-weight: 650; }
+#tk-park .tk-pk-sub { min-height: 1.4em; margin-top: 4px; font-size: 13px; color: var(--pk-mute); overflow-wrap: anywhere; }
+#tk-park .tk-pk-bar { height: 4px; margin-top: 16px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--pk-fg) 10%, transparent); }
+#tk-park .tk-pk-bar i { display: block; height: 100%; width: 0; background: var(--pk-acc); transition: width .2s ease; }
+#tk-park .tk-pk-act { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
+#tk-park .tk-pk-act:empty { display: none; }
+#tk-park .tk-pk-act button {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pk-acc);
+  color: #fff;
+  font: 600 14px/1 inherit;
+  cursor: pointer;
+}
+#tk-acct .tk-atx small.tk-awarn { color: #e5a00d; }
+
+/* health banner: WhatsApp changed something Compact relies on */
+#tk-health {
+  position: fixed;
+  z-index: 3000;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px 10px 12px;
+  border-radius: 14px;
+  color: var(--WDS-content-default, #e9edef);
+  background: var(--WDS-surface-elevated-default, #202c33);
+  box-shadow: inset 0 0 0 1.5px #e5a00d, 0 12px 30px -12px rgba(0, 0, 0, .5);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  animation: tk-fade .22s ease;
+}
+#tk-health .tk-hl-ico {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e5a00d;
+  color: #111b21;
+  font-weight: 800;
+}
+#tk-health .tk-hl-txt { flex: 1 1 auto; min-width: 0; }
+#tk-health .tk-hl-x {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  opacity: .7;
+}
+#tk-health .tk-hl-x:hover { opacity: 1; background: color-mix(in srgb, currentColor 12%, transparent); }
+#tk-health .tk-hl-x svg { width: 16px; height: 16px; }
+
+/* ==================================================================
+   CHAT THEMES (popup: Chat theme)
+   compact.js sets --tk-th-* on <body> and tags bubbles data-tk-b="in" /
+   "out". Colors go through WhatsApp's own variables, scoped to #main, so
+   every bubble kind and the doodle pattern follow.
+   ================================================================== */
+
+body.tk.tk-app.tk-theme #main {
+  --WDS-systems-bubble-surface-incoming: var(--tk-th-in) !important;
+  --WDS-systems-bubble-surface-outgoing: var(--tk-th-out) !important;
+  --WDS-systems-chat-background-wallpaper: var(--tk-th-bg) !important;
+  --WDS-systems-chat-foreground-wallpaper: var(--tk-th-pattern) !important;
+  --WDS-systems-bubble-surface-system: var(--tk-th-sys) !important;
+  --WDS-systems-bubble-surface-e2e: var(--tk-th-sys) !important;
+  --WDS-systems-bubble-surface-business: var(--tk-th-sys) !important;
+  --WDS-systems-chat-surface-tray: transparent !important;
+  --WDS-systems-chat-surface-composer: var(--tk-th-in) !important;
+  background-color: var(--tk-th-bg) !important;
+  background-image: linear-gradient(165deg, var(--tk-th-bg), var(--tk-th-bg2)) !important;
+}
+/* the doodle layer stays on top of the gradient */
+body.tk.tk-app.tk-theme #main > [data-testid^="conversation-background"] {
+  display: block !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+body.tk.tk-app.tk-theme #main [data-testid="conversation-panel-body"],
+body.tk.tk-app.tk-theme #main footer {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* text inside bubbles: picked for each bubble color */
+body.tk.tk-app.tk-theme #main [data-tk-b="in"],
+body.tk.tk-app.tk-theme #main [data-tk-b="out"] {
+  color: var(--tk-th-ink) !important;
+  --WDS-content-default: var(--tk-th-ink) !important;
+  /* the time, forwarded label, document meta all use these */
+  --WDS-content-deemphasized: var(--tk-th-meta) !important;
+  --secondary: var(--tk-th-meta) !important;
+  --document-meta: var(--tk-th-meta) !important;
+  --forwarded-indicator-text: var(--tk-th-meta) !important;
+  --WDS-systems-bubble-content-deemphasized: var(--tk-th-meta) !important;
+  --bubble-meta: var(--tk-th-meta) !important;
+  --bubble-meta-icon: var(--tk-th-meta) !important;
+  --WDS-systems-bubble-surface-overlay: var(--tk-th-tint) !important;
+}
+body.tk.tk-app.tk-theme #main [data-tk-b="in"] {
+  --tk-th-ink: var(--tk-th-in-ink);
+  --tk-th-meta: var(--tk-th-in-meta);
+  --tk-th-tint: var(--tk-th-in-tint);
+}
+body.tk.tk-app.tk-theme #main [data-tk-b="out"] {
+  --tk-th-ink: var(--tk-th-out-ink);
+  --tk-th-meta: var(--tk-th-out-meta);
+  --tk-th-tint: var(--tk-th-out-tint);
+}
+/* round bubbles have no corner for the tail to hang from (the tail sits
+   next to the bubble, a direct child of msg-container) */
+body.tk.tk-app.tk-theme:not(.tk-shape-classic) #main [data-testid="msg-container"] > span[data-icon^="tail-"],
+body.tk.tk-app.tk-theme:not(.tk-shape-classic) #main [data-testid="msg-container"] > span[data-testid^="tail-"] { display: none !important; }
+
+/* date chips ("Today"), notices: readable on the theme; bubbles set
+   their own colors above, so this only reaches what sits between them */
+body.tk.tk-app.tk-theme #main [data-testid="conversation-panel-messages"] {
+  --WDS-content-deemphasized: var(--tk-th-bg-meta) !important;
+  --secondary: var(--tk-th-bg-meta) !important;
+}
+/* ...but the round buttons beside bubbles (forward, reactions) sit on
+   WhatsApp's own dark disc: they keep WhatsApp's colors. #main reads the
+   originals before the panel above overrides them. */
+body.tk.tk-app.tk-theme #main {
+  --tk-wa-deemph: var(--WDS-content-deemphasized);
+  --tk-wa-secondary: var(--secondary);
+}
+body.tk.tk-app.tk-theme #main [data-testid="conversation-panel-messages"] :is(button, [role="button"]):not([data-tk-b="in"] *):not([data-tk-b="out"] *) {
+  --WDS-content-deemphasized: var(--tk-wa-deemph) !important;
+  --secondary: var(--tk-wa-secondary) !important;
+}
+body.tk.tk-app.tk-theme #main footer {
+  --WDS-content-default: var(--tk-th-in-ink) !important;
+  --WDS-content-deemphasized: var(--tk-th-in-meta) !important;
+  --WDS-content-action-default: var(--tk-th-in-ink) !important;
+}
+
+/* ---------- bubble shapes (theme "shape") ----------------------------
+   classic keeps WhatsApp's corners and tails; the rest round the bubble
+   and drop the tail. Glass, outline and minimal show the background
+   through the bubble, so their text follows the background. */
+
+body.tk.tk-app.tk-theme:not(.tk-shape-classic) #main :is([data-tk-b="in"], [data-tk-b="out"]) {
+  border-radius: var(--tk-th-radius) !important;
+}
+/* hairline on a bubble whose color sits too close to the background
+   (soft, glass, outline and minimal draw their own edges below) */
+body.tk.tk-app.tk-theme #main [data-tk-b="in"] { box-shadow: var(--tk-th-in-edge) !important; }
+body.tk.tk-app.tk-theme #main [data-tk-b="out"] { box-shadow: var(--tk-th-out-edge) !important; }
+body.tk.tk-app.tk-theme.tk-shape-pill #main :is([data-tk-b="in"], [data-tk-b="out"]) { border-radius: 22px !important; }
+body.tk.tk-app.tk-theme.tk-shape-square #main :is([data-tk-b="in"], [data-tk-b="out"]) { border-radius: 3px !important; }
+
+/* leaf: the corner on the sender's side comes to a point */
+body.tk.tk-app.tk-theme.tk-shape-leaf #main [data-tk-b="out"] {
+  border-radius: var(--tk-th-radius) var(--tk-th-radius) 3px var(--tk-th-radius) !important;
+}
+body.tk.tk-app.tk-theme.tk-shape-leaf #main [data-tk-b="in"] {
+  border-radius: var(--tk-th-radius) var(--tk-th-radius) var(--tk-th-radius) 3px !important;
+}
+
+/* soft: lifted off the background */
+body.tk.tk-app.tk-theme.tk-shape-soft #main :is([data-tk-b="in"], [data-tk-b="out"]) {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 6px 16px -6px rgba(0, 0, 0, .35) !important;
+}
+
+/* glass: translucent, blurring the pattern behind it */
+body.tk.tk-app.tk-theme.tk-shape-glass #main [data-tk-b="out"] {
+  background-color: color-mix(in srgb, var(--tk-th-out) 58%, transparent) !important;
+}
+body.tk.tk-app.tk-theme.tk-shape-glass #main [data-tk-b="in"] {
+  background-color: color-mix(in srgb, var(--tk-th-in) 58%, transparent) !important;
+}
+body.tk.tk-app.tk-theme.tk-shape-glass #main :is([data-tk-b="in"], [data-tk-b="out"]) {
+  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), 0 4px 14px -6px rgba(0, 0, 0, .3) !important;
+}
+
+/* outline: a frame in the bubble color, the background shows through */
+body.tk.tk-app.tk-theme.tk-shape-outline #main :is([data-tk-b="in"], [data-tk-b="out"]) {
+  background-color: transparent !important;
+  --tk-th-ink: var(--tk-th-bg-ink);
+  --tk-th-meta: var(--tk-th-bg-meta);
+  --tk-th-tint: var(--tk-th-bg-tint);
+}
+body.tk.tk-app.tk-theme.tk-shape-outline #main [data-tk-b="out"] { box-shadow: inset 0 0 0 1.5px var(--tk-th-out) !important; }
+body.tk.tk-app.tk-theme.tk-shape-outline #main [data-tk-b="in"] { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tk-th-bg-ink) 28%, transparent) !important; }
+
+/* minimal: no bubble, a colored bar on the sender's side */
+body.tk.tk-app.tk-theme.tk-shape-minimal #main :is([data-tk-b="in"], [data-tk-b="out"]) {
+  background-color: transparent !important;
+  border-radius: 0 !important;
+  --tk-th-ink: var(--tk-th-bg-ink);
+  --tk-th-meta: var(--tk-th-bg-meta);
+  --tk-th-tint: var(--tk-th-bg-tint);
+}
+body.tk.tk-app.tk-theme.tk-shape-minimal #main [data-tk-b="out"] { box-shadow: inset -3px 0 0 var(--tk-th-out) !important; }
+body.tk.tk-app.tk-theme.tk-shape-minimal #main [data-tk-b="in"] { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--tk-th-bg-ink) 35%, transparent) !important; }

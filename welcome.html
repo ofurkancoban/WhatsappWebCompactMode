@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome to Compact</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="top">
+      <img src="icons/icon48.png" alt="">
+      <span>Compact <small>for WhatsApp Web</small></span>
+      <button type="button" class="skip" id="skip">Skip guide</button>
+    </div>
+
+    <div class="bar"><i id="progress"></i></div>
+
+    <!-- 1: what it does -->
+    <section class="step on" data-step="0">
+      <div class="hero">
+        <div class="phone" aria-hidden="true">
+          <div class="ph-rail"><i></i><i class="u"></i><i></i><i></i></div>
+          <div class="ph-main">
+            <div class="ph-head"><b></b><span></span></div>
+            <div class="ph-msg in"></div>
+            <div class="ph-msg out"></div>
+            <div class="ph-msg in short"></div>
+            <div class="ph-comp"></div>
+          </div>
+        </div>
+      </div>
+      <h1>WhatsApp Web, phone style</h1>
+      <p class="lead">Make the WhatsApp Web window narrower than 900px and it turns into a phone-like single pane.</p>
+      <ul class="feats">
+        <li><span class="fi">▤</span><div><b>One pane at a time</b>Chat list or chat, a bottom tab bar, and an avatar rail on the left while you chat.</div></li>
+        <li><span class="fi">◐</span><div><b>Chat colors</b>Each chat takes its color from the contact's photo, or one you pick.</div></li>
+        <li><span class="fi">♪</span><div><b>Sounds and privacy</b>Your own alert sounds, quiet hours, privacy blur and a PIN lock.</div></li>
+      </ul>
+    </section>
+
+    <!-- 2: sound -->
+    <section class="step" data-step="1">
+      <h1>Pick an alert sound</h1>
+      <p class="lead">Plays when a new message arrives while WhatsApp Web is open. Tap one to hear it.</p>
+      <div class="chips" id="sounds"></div>
+      <div class="field">
+        <span>Volume</span>
+        <input type="range" id="vol" min="0" max="1" step="0.05">
+      </div>
+      <p class="tip">Each chat can have its own sound too: open the chat and tap the bell in its header.</p>
+    </section>
+
+    <!-- 3: privacy -->
+    <section class="step" data-step="2">
+      <h1>Keep it private</h1>
+      <p class="lead">All optional. You can change these later from the toolbar icon.</p>
+      <div class="card">
+        <label class="row">
+          <span><b>Blur when I leave the window</b><small>names, photos and messages blur; your next click brings them back</small></span>
+          <input type="checkbox" id="autoBlurAway">
+        </label>
+        <div class="row col">
+          <span><b>Screen lock PIN</b><small id="pinState">Lock WhatsApp with Alt L. 4 to 12 digits, kept in this browser only.</small></span>
+          <div class="pinrow">
+            <input type="text" class="pin-in" id="pin" inputmode="numeric" maxlength="12" placeholder="New PIN" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
+            <button type="button" class="btn" id="pinSave">Set PIN</button>
+          </div>
+          <small class="msg" id="pinMsg"></small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4: shortcuts -->
+    <section class="step" data-step="3">
+      <h1>Handy shortcuts</h1>
+      <p class="lead">They work on the WhatsApp Web page.</p>
+      <div class="keys">
+        <div><kbd>Alt</kbd><kbd>↓</kbd><span>Next unread chat</span></div>
+        <div><kbd>Alt</kbd><kbd>/</kbd><span>Search chats</span></div>
+        <div><kbd>Alt</kbd><kbd>N</kbd><span>New chat</span></div>
+        <div><kbd>Alt</kbd><kbd>B</kbd><span>Privacy blur</span></div>
+        <div><kbd>Alt</kbd><kbd>L</kbd><span>Lock screen</span></div>
+        <div><kbd>Alt</kbd><kbd>?</kbd><span>All shortcuts</span></div>
+        <div><kbd>/</kbd><span>Quick replies, in a message</span></div>
+        <div><kbd>⇠</kbd><kbd>⇢</kbd><span>Drag a chat row: archive or read</span></div>
+      </div>
+      <p class="tip">Tip: pin the extension (puzzle icon in the toolbar) to reach its settings in one click.</p>
+    </section>
+
+    <div class="nav">
+      <button type="button" class="ghost" id="back">Back</button>
+      <div class="dots" id="dots"></div>
+      <button type="button" class="btn" id="next">Next</button>
+    </div>
+  </div>
+
+  <script src="sounds.js"></script>
+  <script src="pin.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

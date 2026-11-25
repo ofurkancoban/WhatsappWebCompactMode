@@ -1,28 +1,55 @@
 {
   "manifest_version": 3,
-  "name": "WhatsApp Web Compact",
-  "version": "1.0.0",
-  "description": "WhatsApp Web için compact mode ve özel drawer tasarımı.",
-  "permissions": ["storage"],
+  "name": "Compact for WhatsApp Web",
+  "short_name": "Compact",
+  "version": "2.16.1",
+  "description": "A phone-app style WhatsApp Web: single pane, bottom tab bar, avatar rail, custom notification sounds.",
+  "permissions": [
+    "storage"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://web.whatsapp.com/*"],
-      "js": ["content.js"],
-      "css": ["injected.css"],
-      "run_at": "document_idle"
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "sounds.js",
+        "sound-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "css": [
+        "app.css"
+      ],
+      "js": [
+        "accounts.js",
+        "compact.js"
+      ],
+      "run_at": "document_start"
     }
   ],
-  "icons": {
-    "16":  "icons/icon16.png",
-    "48":  "icons/icon48.png",
-    "128": "icons/icon128.png"
-  },
   "action": {
-    "default_title": "WhatsApp Web Compact",
+    "default_title": "Compact for WhatsApp Web",
+    "default_popup": "popup.html",
     "default_icon": {
-      "16":  "icons/icon16.png",
-      "48":  "icons/icon48.png",
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
   }
 }

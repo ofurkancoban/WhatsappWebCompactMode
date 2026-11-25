@@ -1,0 +1,227 @@
+/* Welcome guide, in the popup's WhatsApp look. */
+:root {
+  --bg: #0b141a;
+  --card: #111b21;
+  --raise: #202c33;
+  --line: #222d34;
+  --ink: #e9edef;
+  --mute: #8696a0;
+  --acc: #00a884;
+  --acc-soft: rgba(0, 168, 132, .16);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f0f2f5;
+    --card: #ffffff;
+    --raise: #f0f2f5;
+    --line: #e9edef;
+    --ink: #111b21;
+    --mute: #667781;
+    --acc: #008069;
+    --acc-soft: rgba(0, 128, 105, .1);
+    color-scheme: light;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 "Segoe UI", -apple-system, BlinkMacSystemFont, Helvetica, Roboto, Arial, sans-serif;
+}
+
+.shell {
+  width: min(560px, 100%);
+  padding: 22px 28px 24px;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 24px 70px -30px rgba(0, 0, 0, .5);
+}
+
+.top { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.top img { width: 32px; height: 32px; border-radius: 9px; }
+.top small { font-weight: 400; color: var(--mute); }
+.skip { margin-left: auto; border: 0; background: none; color: var(--mute); font: inherit; font-size: 13px; cursor: pointer; }
+.skip:hover { color: var(--ink); }
+
+.bar { height: 3px; margin: 16px 0 22px; border-radius: 2px; background: var(--raise); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 25%; background: var(--acc); transition: width .3s ease; }
+
+.step { display: none; min-height: 380px; animation: in .3s ease; }
+.step.on { display: block; }
+@keyframes in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+
+h1 { margin: 0 0 6px; font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+.lead { margin: 0 0 20px; color: var(--mute); }
+.tip { margin: 18px 0 0; font-size: 13px; color: var(--mute); }
+
+/* step 1: a tiny phone drawing */
+.hero { display: grid; place-items: center; margin-bottom: 20px; }
+.phone {
+  display: flex;
+  width: 190px;
+  height: 150px;
+  padding: 8px;
+  gap: 6px;
+  border-radius: 20px;
+  background: var(--raise);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ph-rail { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.ph-rail i { display: block; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--mute) 45%, transparent); position: relative; }
+.ph-rail i.u::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); }
+.ph-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(167, 116, 255, .35), rgba(0, 168, 132, .25));
+}
+.ph-head { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-bottom: 4px; }
+.ph-head b { width: 20px; height: 20px; border-radius: 50%; background: rgba(255, 255, 255, .7); }
+.ph-head span { width: 42px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .6); }
+.ph-msg { height: 12px; width: 60%; border-radius: 6px; background: rgba(255, 255, 255, .55); }
+.ph-msg.out { align-self: flex-end; background: var(--acc); }
+.ph-msg.short { width: 38%; }
+.ph-comp { margin-top: auto; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, .25); }
+
+.feats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.feats li { display: flex; gap: 12px; align-items: flex-start; color: var(--mute); font-size: 14px; }
+.feats b { display: block; color: var(--ink); font-weight: 600; font-size: 15px; }
+.fi {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--acc-soft);
+  color: var(--acc);
+  font-size: 18px;
+}
+
+/* step 2 */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button {
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--raise);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.chips button:hover { border-color: var(--acc); }
+.chips button.on { background: var(--acc-soft); border-color: var(--acc); color: var(--acc); font-weight: 600; }
+.field { display: flex; align-items: center; gap: 14px; margin-top: 22px; color: var(--mute); }
+.field input { flex: 1; accent-color: var(--acc); }
+
+/* step 3 */
+.card { border-radius: 16px; background: var(--raise); overflow: hidden; }
+.row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; cursor: pointer; }
+.row + .row { border-top: 1px solid var(--line); }
+.row.col { flex-direction: column; align-items: stretch; gap: 10px; cursor: default; }
+.row b { display: block; font-weight: 600; }
+.row small { display: block; color: var(--mute); font-size: 13px; }
+.row > span { flex: 1; }
+.pinrow { display: flex; gap: 8px; }
+.pinrow input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: .25em;
+}
+.pinrow input::placeholder { letter-spacing: 0; color: var(--mute); }
+.pinrow input:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
+.msg { font-size: 13px; }
+.msg.ok { color: var(--acc); }
+.msg.bad { color: #f15c6d; }
+[hidden] { display: none !important; }
+
+input[type="checkbox"] {
+  appearance: none;
+  flex: 0 0 auto;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mute) 45%, transparent);
+  cursor: pointer;
+  transition: background .18s ease;
+}
+input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--mute);
+  transition: transform .2s cubic-bezier(.3, 1.4, .5, 1), background .18s ease;
+}
+input[type="checkbox"]:checked { background: var(--acc); box-shadow: none; }
+input[type="checkbox"]:checked::after { transform: translateX(18px); background: #fff; }
+
+/* step 4 */
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.keys div { display: flex; align-items: center; gap: 5px; padding: 10px 12px; border-radius: 12px; background: var(--raise); font-size: 13.5px; }
+.keys span { margin-left: 6px; color: var(--mute); }
+kbd {
+  min-width: 26px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--card);
+  box-shadow: inset 0 -2px 0 var(--line);
+  font: 600 12px/1.6 inherit;
+  text-align: center;
+}
+
+/* buttons + nav */
+.btn {
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--acc);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:hover { filter: brightness(1.08); }
+.ghost { padding: 10px 16px; border: 0; border-radius: 22px; background: none; color: var(--mute); font: inherit; cursor: pointer; }
+.ghost:hover { color: var(--ink); background: var(--raise); }
+.nav { display: flex; align-items: center; justify-content: space-between; margin-top: 26px; }
+.dots { display: flex; gap: 7px; }
+.dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: var(--raise); cursor: pointer; transition: width .2s ease, background .2s ease; }
+.dots button.on { width: 22px; background: var(--acc); }
+
+@media (max-width: 480px) {
+  .shell { padding: 18px 18px 20px; }
+  .keys { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step { animation: none; }
+}
+
+/* PIN boxes are text fields masked here: a password field gets the
+   browser's reveal button and password manager icons, which ignore the theme */
+.pin-in { -webkit-text-security: disc; }
+.pin-in:placeholder-shown { -webkit-text-security: none; }

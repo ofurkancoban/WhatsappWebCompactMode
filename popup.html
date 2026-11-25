@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Compact for WhatsApp Web</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img class="logo" src="icons/icon48.png" alt="">
+    <div class="title">
+      <h1>Compact</h1>
+      <p>for WhatsApp Web</p>
+    </div>
+    <label class="switch big" title="On / off (Alt+T)">
+      <input type="checkbox" id="enabled">
+    </label>
+  </header>
+
+  <div class="health" id="health" hidden></div>
+
+  <main>
+    <h2>Accounts</h2>
+    <div class="card" id="accts">
+      <div class="item"><small class="note inline" id="acctNote">Open WhatsApp Web once to set up accounts.</small></div>
+    </div>
+
+    <h2>Appearance</h2>
+    <div class="card">
+      <div class="item">
+        <span class="label">Theme</span>
+        <div class="seg" data-key="mode">
+          <button data-v="auto">Auto</button>
+          <button data-v="ink">Dark</button>
+          <button data-v="paper">Light</button>
+        </div>
+      </div>
+      <label class="item">
+        <span class="label">Chat color from photo<small>tints each chat with its contact's photo</small></span>
+        <input type="checkbox" id="aura">
+      </label>
+      <label class="item">
+        <span class="label">Privacy blur<small>names, photos and messages blur until hovered</small></span>
+        <span class="kbd">Alt B</span>
+        <input type="checkbox" id="blur">
+      </label>
+      <label class="item">
+        <span class="label">Blur when I leave the window<small>clears on your next click or key press</small></span>
+        <input type="checkbox" id="autoBlurAway">
+      </label>
+      <div class="item">
+        <span class="label">Blur when idle</span>
+        <select class="pick" id="autoBlurIdle">
+          <option value="0">Off</option>
+          <option value="1">1 min</option>
+          <option value="2">2 min</option>
+          <option value="5">5 min</option>
+          <option value="10">10 min</option>
+        </select>
+      </div>
+    </div>
+
+    <h2>Chat theme</h2>
+    <div class="card">
+      <div class="item col">
+        <div class="th-preview none" id="thPreview">
+          <div class="th-b in">Did you change the theme?</div>
+          <div class="th-b out">Yes, made it my own</div>
+          <div class="th-b in">Looks great</div>
+        </div>
+        <div class="th-grid" id="thGrid"></div>
+      </div>
+      <div id="thEdit" hidden>
+        <div class="item col">
+          <div class="th-head"><span class="label">Customize<small id="thNote"></small></span><button type="button" class="btn ghost" id="thReset" hidden>Reset</button></div>
+          <div class="th-seg th-targets" id="thTargets"></div>
+          <div class="th-pal" id="thPal"></div>
+          <div class="th-hexrow">
+            <input type="text" id="thHex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex color">
+            <button type="button" class="btn ghost" id="thNone" hidden>No gradient</button>
+          </div>
+        </div>
+        <div class="item col">
+          <span class="label">Bubble shape</span>
+          <div class="th-shapes" id="thShapes"></div>
+        </div>
+        <div class="item"><span class="label">Pattern</span><div class="vol"><input type="range" id="thPattern" min="0" max="100" step="5"></div></div>
+        <div class="item"><span class="label">Corners</span><div class="vol"><input type="range" id="thRadius" min="0" max="24" step="1"></div></div>
+      </div>
+    </div>
+
+    <h2>Screen lock</h2>
+    <div class="card">
+      <div class="item col">
+        <span class="label">PIN<small id="pinState">Not set</small></span>
+        <div class="pin">
+          <input type="text" class="pin-in" id="pinOld" inputmode="numeric" maxlength="12" placeholder="Current PIN" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" hidden>
+          <input type="text" class="pin-in" id="pinNew" inputmode="numeric" maxlength="12" placeholder="New PIN (4 to 12 digits)" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
+          <div class="pin-btns">
+            <button type="button" class="btn" id="pinSave">Set PIN</button>
+            <button type="button" class="btn ghost" id="pinRemove" hidden>Remove</button>
+          </div>
+          <small class="note" id="pinMsg"></small>
+        </div>
+      </div>
+      <div class="item">
+        <span class="label">Lock after idle</span>
+        <select class="pick" id="lockIdle">
+          <option value="0">Off</option>
+          <option value="1">1 min</option>
+          <option value="5">5 min</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+        </select>
+      </div>
+      <div class="item">
+        <span class="label">Lock now<small>also with Alt L on the WhatsApp page</small></span>
+        <button type="button" class="btn" id="lockNow">Lock</button>
+      </div>
+      <div class="item">
+        <small class="note">The PIN stays in this browser only. It is a privacy screen, not encryption: anyone who can open the browser's extension settings can get past it.</small>
+      </div>
+    </div>
+
+    <h2>Notifications</h2>
+    <div class="card">
+      <div class="item col">
+        <span class="label">Alert sound</span>
+        <div class="sounds" id="sounds"></div>
+      </div>
+      <div class="item">
+        <span class="label">Volume</span>
+        <div class="vol">
+          <input type="range" id="vol" min="0" max="1" step="0.05">
+          <button type="button" id="test" class="play" title="Play">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="item">
+        <input type="file" id="file" accept="audio/*" hidden>
+        <button type="button" class="file" id="upload">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 16V7.8l-3.3 3.3-1.4-1.4L12 4l5.7 5.7-1.4 1.4L13 7.8V16h-2zm-6 3v-4h2v2h10v-2h2v4H5z"/></svg>
+          <span id="fileName">Upload your own sound</span>
+        </button>
+      </div>
+      <div class="item col">
+        <span class="label">Per contact<small>open a chat and tap the bell in its header</small></span>
+        <div class="per" id="per"></div>
+      </div>
+    </div>
+
+    <h2>Quiet hours</h2>
+    <div class="card">
+      <label class="item">
+        <span class="label">Silence alerts</span>
+        <input type="checkbox" id="quietOn">
+      </label>
+      <div class="item">
+        <span class="label">From</span>
+        <div class="times">
+          <input type="time" id="quietFrom">
+          <span>to</span>
+          <input type="time" id="quietTo">
+        </div>
+      </div>
+      <label class="item">
+        <span class="label">Favorites still ring</span>
+        <input type="checkbox" id="quietFav">
+      </label>
+    </div>
+
+    <h2>Favorites</h2>
+    <div class="card">
+      <div class="item col">
+        <div class="per" id="favs"></div>
+        <small class="note" id="favsHint">Add from a chat's bell menu. A favorite is pinned in WhatsApp (max 3) and gets a star on the rail.</small>
+      </div>
+    </div>
+
+    <h2>Chats</h2>
+    <div class="card">
+      <label class="item">
+        <span class="label">Focus mode<small>fades chats that are neither unread nor pinned</small></span>
+        <span class="kbd">Alt F</span>
+        <input type="checkbox" id="focus">
+      </label>
+      <label class="item">
+        <span class="label">Fold long messages</span>
+        <input type="checkbox" id="collapseLong">
+      </label>
+      <label class="item">
+        <span class="label">Unread count on tab icon</span>
+        <input type="checkbox" id="tabBadge">
+      </label>
+      <label class="item">
+        <span class="label">Status save button<small>a download button on photo and video statuses</small></span>
+        <input type="checkbox" id="statusSaver">
+      </label>
+      <label class="item">
+        <span class="label">Auto-save statuses<small>downloads every photo and video status you view</small></span>
+        <input type="checkbox" id="statusAutoSave">
+      </label>
+      <div class="item">
+        <span class="label">Text size</span>
+        <div class="vol">
+          <input type="range" id="textScale" min="0.85" max="1.35" step="0.05">
+          <span class="val" id="textScaleV"></span>
+        </div>
+      </div>
+      <div class="item">
+        <span class="label">Message gap</span>
+        <div class="vol">
+          <input type="range" id="msgGap" min="0" max="12" step="1">
+          <span class="val" id="msgGapV"></span>
+        </div>
+      </div>
+    </div>
+
+    <h2>Quick replies</h2>
+    <div class="card">
+      <div class="item col">
+        <textarea id="quickReplies" rows="4" spellcheck="false"></textarea>
+        <small class="note">One per line. Type / in a chat to pick one.</small>
+      </div>
+    </div>
+
+    <h2>Shortcuts</h2>
+    <div class="card keys">
+      <div class="item"><span class="label">Next / previous unread</span><span class="kbd">Alt ↓ ↑</span></div>
+      <div class="item"><span class="label">Search chats</span><span class="kbd">Alt /</span></div>
+      <div class="item"><span class="label">New chat</span><span class="kbd">Alt N</span></div>
+      <div class="item"><span class="label">Lock screen</span><span class="kbd">Alt L</span></div>
+      <div class="item"><span class="label">Switch account</span><span class="kbd">Alt A</span></div>
+      <div class="item"><span class="label">All shortcuts</span><span class="kbd">Alt ?</span></div>
+      <div class="item"><span class="label">Drag a chat row</span><small class="note inline">right: read / unread, left: archive</small></div>
+    </div>
+  </main>
+
+  <footer><span id="foot"></span> · <a href="welcome.html" target="_blank" id="guide">Welcome guide</a></footer>
+  <script src="sounds.js"></script>
+  <script src="pin.js"></script>
+  <script src="popup.js"></script>
+  <script src="popup-accounts.js"></script>
+  <script src="popup-themes.js"></script>
+</body>
+</html>
