@@ -5,6 +5,12 @@ messenger: a single pane layout, a bottom tab bar, chat themes, custom
 notification sounds, multiple accounts, a PIN lock screen and many small
 quality of life features.
 
+<p align="center">
+  <img src="docs/demo.gif" width="480" alt="Compact for WhatsApp Web: the narrow window without and with Compact, typing ring, full screen chat, theme, per contact sound, privacy blur, accounts and the PIN lock">
+</p>
+
+<p align="center"><sub>Demo with made-up contacts and messages.</sub></p>
+
 Works in Chrome, Edge and other Chromium browsers (Manifest V3). It only
 needs the `storage` permission and runs on `web.whatsapp.com` alone.
 Nothing leaves your browser.
