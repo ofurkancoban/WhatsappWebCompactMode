@@ -1580,7 +1580,6 @@
 
   // ---- privacy blur ----
 
-  const ICON_EYE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.7 7.6 1 12c1.7 4.4 6 7.5 11 7.5s9.3-3.1 11-7.5c-1.7-4.4-6-7.5-11-7.5zm0 13c-3.8 0-7.2-2.1-8.9-5.5C4.8 8.6 8.2 6.5 12 6.5s7.2 2.1 8.9 5.5c-1.7 3.4-5.1 5.5-8.9 5.5zm0-9a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>';
   const ICON_EYE_OFF = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 6.5c3.8 0 7.2 2.1 8.9 5.5-.6 1.3-1.5 2.4-2.5 3.3l1.4 1.4c1.4-1.2 2.5-2.8 3.2-4.7C21.3 7.6 17 4.5 12 4.5c-1.3 0-2.5.2-3.7.6l1.7 1.6c.7-.1 1.3-.2 2-.2zM2.7 3.3 1.3 4.7l2.4 2.4A11.7 11.7 0 0 0 1 12c1.7 4.4 6 7.5 11 7.5 1.6 0 3.1-.3 4.4-.8l3.4 3.4 1.4-1.4L2.7 3.3zm7.5 7.5 3 3c-.4.1-.8.2-1.2.2a2.5 2.5 0 0 1-2.5-2.5c0-.3.1-.5.2-.7zM12 17.5c-3.8 0-7.2-2.1-8.9-5.5.6-1.3 1.4-2.3 2.4-3.2l1.8 1.8c-.2.5-.3 1-.3 1.4a5 5 0 0 0 6.4 4.8l1 1c-.8.2-1.6.2-2.4.2z"/></svg>';
 
   function setBlur(on) {
@@ -2378,7 +2377,7 @@
   function lockStorageChanged(changes) {
     if (changes.lockHash) lockHash = changes.lockHash.newValue || '';
     if (changes.lockSalt) lockSalt = changes.lockSalt.newValue || '';
-    if (changes.lockLen) lockLen = Number(changes.lockLen.newValue) || 0;
+    if (changes.lockLen) { lockLen = Number(changes.lockLen.newValue) || 0; paintPinBoxes(); }
     if (changes.locked) {
       // locked or unlocked from the popup or another WhatsApp tab
       if (changes.locked.newValue && lockHash) showLock();
@@ -2415,27 +2414,21 @@
           '<div class="tk-lk-s">Enter your PIN</div>' +
           '<div class="tk-lk-new" hidden><i></i><span></span></div>' +
           '<div class="tk-lk-field">' +
+            // one box per digit, drawn from the input sitting invisibly on top
+            '<div class="tk-lk-boxes" aria-hidden="true"></div>' +
             // type="text" masked by CSS: a password field draws the browser's
             // reveal button and password manager icons, which ignore the theme
             '<input class="tk-lk-in" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12" aria-label="PIN" ' +
               'data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">' +
-            '<button type="button" class="tk-lk-eye" aria-label="Show PIN" aria-pressed="false">' + ICON_EYE + '</button>' +
           '</div>' +
           '<div class="tk-lk-err" aria-live="polite"></div>' +
         '</div>';
       ov.addEventListener('pointerdown', (e) => {
         if (!e.target.closest('.tk-lk-in')) { e.preventDefault(); ov.querySelector('.tk-lk-in').focus(); }
       });
-      // our own show / hide toggle (the browser's native one ignores the theme)
-      ov.querySelector('.tk-lk-eye').addEventListener('click', (e) => {
-        const btn = e.currentTarget;
-        const inp = ov.querySelector('.tk-lk-in');
-        const show = !inp.classList.contains('tk-lk-shown');
-        inp.classList.toggle('tk-lk-shown', show);
-        btn.setAttribute('aria-pressed', String(show));
-        btn.setAttribute('aria-label', show ? 'Hide PIN' : 'Show PIN');
-        btn.innerHTML = show ? ICON_EYE_OFF : ICON_EYE;
-      });
+      const inp0 = ov.querySelector('.tk-lk-in');
+      inp0.addEventListener('focus', paintPinBoxes);
+      inp0.addEventListener('blur', paintPinBoxes);
       // Unlocks as soon as the PIN is typed, no Enter needed. With the
       // PIN length known (stored with the PIN) the check runs once the
       // input reaches it and a miss counts as a try, like a phone. A PIN
@@ -2445,6 +2438,7 @@
         const inp = e.currentTarget;
         const pin = inp.value.replace(/\D/g, '');
         if (pin !== inp.value) inp.value = pin;
+        paintPinBoxes();
         if (!lockHash) return;
         if (lockLen) {
           if (pin.length === lockLen) tryUnlock();
@@ -2459,8 +2453,31 @@
     lockNotice();
     body()?.classList.toggle('tk-locked', true);
     maskTab();
+    paintPinBoxes();
     const input = ov.querySelector('.tk-lk-in');
     setTimeout(() => input.focus(), 0);
+  }
+
+  // Boxes need the PIN length (stored with the PIN); a PIN saved before
+  // that, or a very long one, keeps the single field.
+  const BOX_MAX = 8;
+  function paintPinBoxes() {
+    const ov = document.getElementById('tk-lock');
+    if (!ov) return;
+    const field = ov.querySelector('.tk-lk-field');
+    const wrap = ov.querySelector('.tk-lk-boxes');
+    const inp = ov.querySelector('.tk-lk-in');
+    const n = lockLen >= 1 && lockLen <= BOX_MAX ? lockLen : 0;
+    field.classList.toggle('tk-lk-boxed', !!n);
+    inp.maxLength = n || 12;
+    if (!n) { wrap.textContent = ''; return; }
+    if (wrap.children.length !== n) wrap.innerHTML = '<span></span>'.repeat(n);
+    const v = inp.value;
+    const focused = document.activeElement === inp;
+    Array.from(wrap.children).forEach((s, i) => {
+      s.classList.toggle('on', i < v.length);
+      s.classList.toggle('cur', focused && i === Math.min(v.length, n - 1) && v.length < n);
+    });
   }
 
   function hideLock() {
@@ -2530,6 +2547,7 @@
     if (now < lockWaitUntil) {
       err.textContent = `Too many tries, wait ${Math.ceil((lockWaitUntil - now) / 1000)}s`;
       input.value = '';
+      paintPinBoxes();
       return;
     }
     const pin = input.value;
@@ -2541,6 +2559,7 @@
     lockFails++;
     if (lockFails % 5 === 0) lockWaitUntil = Date.now() + 30000;
     input.value = '';
+    paintPinBoxes();
     err.textContent = lockFails % 5 === 0 ? 'Too many tries, wait 30s' : 'Wrong PIN';
     const card = ov.querySelector('.tk-lk-card');
     card.classList.remove('shake');

@@ -88,6 +88,7 @@ the toolbar popup. Most options live in that popup.
   minutes; it clears on your next click or key.
 - **Screen lock** (`Alt+L`, the popup's Lock button, or after 1 to 30 idle
   minutes) covers WhatsApp with a PIN screen:
+  - a 4 digit PIN typed into four boxes;
   - unlocks as soon as the last digit is typed, no Enter needed;
   - new messages while locked show as a count and a pulse, never who sent
     them;

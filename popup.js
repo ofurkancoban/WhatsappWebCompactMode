@@ -260,7 +260,7 @@ function bindPin() {
   });
   document.getElementById('pinSave').addEventListener('click', async () => {
     const pin = document.getElementById('pinNew').value;
-    if (!/^\d{4,12}$/.test(pin)) { pinMsg('Use 4 to 12 digits'); return; }
+    if (!/^\d{4}$/.test(pin)) { pinMsg('Use 4 digits'); return; }
     if (!(await checkOld())) { pinMsg('Current PIN is wrong'); return; }
     const salt = randomSalt();
     const hash = await sha256(salt + pin);

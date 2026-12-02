@@ -12,7 +12,7 @@ function randomSalt() {
 
 // Saves a new PIN; resolves to an error text, or '' when saved.
 async function savePin(pin) {
-  if (!/^\d{4,12}$/.test(pin)) return 'Use 4 to 12 digits';
+  if (!/^\d{4}$/.test(pin)) return 'Use 4 digits';
   const salt = randomSalt();
   const hash = await sha256(salt + pin);
   await new Promise((r) => chrome.storage.local.set({ lockHash: hash, lockSalt: salt, lockLen: pin.length }, r));
