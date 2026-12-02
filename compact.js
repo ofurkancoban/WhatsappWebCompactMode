@@ -441,6 +441,7 @@
         lastChatKey = key;
         chatHidden = false;
         pinChatBottom();
+        healthOnChat();
         // a chat opened from a drawer (Archived, a community...) goes on
         // top of it; closing the chat shows the drawer again
         chatOverDrawer = nativeDrawer;
@@ -2271,6 +2272,11 @@
 
   let autoBlurred = false;
   let lastActive = Date.now();
+  // Activity in any WhatsApp tab, shared through storage: the lock covers
+  // every tab, so a tab left in the background must not lock the one in use.
+  let sharedActive = 0;
+  let sharedWrite = 0;
+  const SHARE_ACTIVE_MS = 10000;
   let locked = false;
   let lockHash = '';
   let lockSalt = '';
@@ -2288,16 +2294,24 @@
 
   function activity(e) {
     lastActive = Date.now();
+    if (lastActive - sharedWrite > SHARE_ACTIVE_MS) {
+      sharedWrite = lastActive;
+      try { chrome.storage.local.set({ activeAt: lastActive }); } catch (err) { /* context invalidated */ }
+    }
     // a real click or key press here brings the page back into view
     if (autoBlurred && !locked && e && (e.type === 'pointerdown' || e.type === 'keydown')) setAutoBlur(false);
   }
 
   function idleCheck() {
-    const idleMin = (Date.now() - lastActive) / 60000;
+    const now = Date.now();
+    // blur is about this tab's view: its own activity counts
+    const idleMin = (now - lastActive) / 60000;
+    // the lock is shared: the latest activity in any WhatsApp tab counts
+    const lockIdleMin = (now - Math.max(lastActive, sharedActive)) / 60000;
     const blurAfter = Number(settings.autoBlurIdle) || 0;
     const lockAfter = Number(settings.lockIdle) || 0;
     if (settings.enabled && blurAfter > 0 && idleMin >= blurAfter) setAutoBlur(true);
-    if (lockAfter > 0 && lockHash && !locked && idleMin >= lockAfter) lockNow(true);
+    if (lockAfter > 0 && lockHash && !locked && lockIdleMin >= lockAfter) lockNow(true);
   }
 
   async function sha256(text) {
@@ -2307,7 +2321,8 @@
 
   function loadLock() {
     try {
-      chrome.storage.local.get({ lockHash: '', lockSalt: '', lockLen: 0, locked: false }, (l) => {
+      chrome.storage.local.get({ lockHash: '', lockSalt: '', lockLen: 0, locked: false, activeAt: 0 }, (l) => {
+        sharedActive = Number(l.activeAt) || 0;
         lockHash = l.lockHash || '';
         lockSalt = l.lockSalt || '';
         lockLen = Number(l.lockLen) || 0;
@@ -2378,6 +2393,7 @@
     if (changes.lockHash) lockHash = changes.lockHash.newValue || '';
     if (changes.lockSalt) lockSalt = changes.lockSalt.newValue || '';
     if (changes.lockLen) { lockLen = Number(changes.lockLen.newValue) || 0; paintPinBoxes(); }
+    if (changes.activeAt) sharedActive = Number(changes.activeAt.newValue) || 0;
     if (changes.locked) {
       // locked or unlocked from the popup or another WhatsApp tab
       if (changes.locked.newValue && lockHash) showLock();
@@ -2621,11 +2637,37 @@
     }],
     ['nav', 'navigation bar', () => navItems().length > 0],
     ['chats', 'Chats tab', () => !!tabItems()[0]],
-    ['theme', 'theme colors', () => !!getComputedStyle(document.documentElement).getPropertyValue('--WDS-content-default').trim()]
+    ['theme', 'theme colors', () => !!getComputedStyle(document.documentElement).getPropertyValue('--WDS-content-default').trim()],
+    // the chat view (photo header, chat themes, bubble tagging): judged
+    // only while a chat is open, so nothing counts as missing without one
+    ['chathdr', 'chat header', () => { const m = document.getElementById('main'); return !m || !!m.querySelector(':scope > header [data-testid="conversation-info-header"]'); }],
+    ['bubbles', 'message bubbles', () => {
+      const m = document.getElementById('main');
+      if (!m) return true;
+      const panel = m.querySelector('[data-testid="conversation-panel-messages"]');
+      if (!panel) return false;
+      // a new or system-only chat has no bubbles: only a filled one counts
+      return panel.querySelectorAll('[role="row"]').length < 3 || !!panel.querySelector('[data-testid="msg-container"] > div');
+    }],
+    ['bubblecolors', 'bubble colors', () => {
+      const m = document.getElementById('main');
+      if (!m) return true;
+      const cs = getComputedStyle(m);
+      return ['--WDS-systems-bubble-surface-incoming', '--WDS-systems-bubble-surface-outgoing', '--WDS-systems-chat-background-wallpaper']
+        .every((v) => !!cs.getPropertyValue(v).trim());
+    }]
   ];
   const HEALTH_FIRST_MS = 20000;   // WhatsApp needs a while to load
   const HEALTH_EVERY_MS = 600000;
   const bootAt = Date.now();
+  let healthChatAt = 0;
+
+  // the chat checks need an open chat: run once soon after one opens
+  function healthOnChat() {
+    if (Date.now() - healthChatAt < HEALTH_EVERY_MS) return;
+    healthChatAt = Date.now();
+    setTimeout(healthCheck, 3000);
+  }
 
   function healthCheck() {
     if (!settings.enabled || locked) return;

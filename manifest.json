@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Compact for WhatsApp Web",
   "short_name": "Compact",
-  "version": "2.17.1",
+  "version": "2.17.2",
   "description": "A phone-app style WhatsApp Web: single pane, bottom tab bar, avatar rail, custom notification sounds.",
   "permissions": [
     "storage"

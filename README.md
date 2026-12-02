@@ -99,6 +99,8 @@ the toolbar popup. Most options live in that popup.
   - new messages while locked show as a count and a pulse, never who sent
     them;
   - stays locked after a reload;
+  - the idle timer counts activity in every open WhatsApp tab, so a tab
+    left in the background does not lock the one you are using;
   - five wrong tries wait 30 seconds.
 
   The PIN is stored only in this browser as a salted SHA-256 hash. It is a
@@ -127,7 +129,9 @@ the toolbar popup. Most options live in that popup.
 ### Health check
 
 WhatsApp changes its page often. Shortly after load and then every 10
-minutes the extension checks the page parts it relies on. If an update
+minutes the extension checks the page parts it relies on, and the open
+chat's header, message bubbles and bubble colors a few seconds after a
+chat opens. If an update
 removed one, a banner names what is missing and the popup shows the same
 note, so a broken feature does not fail silently.
 
